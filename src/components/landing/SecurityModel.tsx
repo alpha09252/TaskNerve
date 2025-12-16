@@ -6,7 +6,7 @@ import { Check, Shield } from 'lucide-react'
 
 export function SecurityModel() {
     return (
-        <Section id="security" className="bg-slate-900 border-y border-slate-800">
+        <Section id="architecture" className="bg-slate-900 border-y border-slate-800">
             <div className="grid lg:grid-cols-2 gap-16 items-center">
                 <div>
                     <div className="text-blue-500 font-bold tracking-widest uppercase text-xs mb-4">Security Model</div>

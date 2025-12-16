@@ -37,22 +37,22 @@ export default async function DashboardLayout({ children }: { children: React.Re
                         Execution Board
                     </Link>
 
-                    <button className="w-full flex items-center gap-3 px-3 py-2 text-sm font-medium hover:bg-slate-800/50 hover:text-white rounded-md transition-colors text-slate-400 text-left group cursor-not-allowed opacity-70">
+                    <Link href="/dashboard/network" className="flex items-center gap-3 px-3 py-2 text-sm font-medium hover:bg-slate-800/50 hover:text-white rounded-md transition-colors text-slate-400 group">
                         <Activity className="w-4 h-4 group-hover:text-emerald-400 transition-colors" />
                         Network Topology
-                    </button>
+                    </Link>
 
-                    <button className="w-full flex items-center gap-3 px-3 py-2 text-sm font-medium hover:bg-slate-800/50 hover:text-white rounded-md transition-colors text-slate-400 text-left group cursor-not-allowed opacity-70">
+                    <Link href="/dashboard/health" className="flex items-center gap-3 px-3 py-2 text-sm font-medium hover:bg-slate-800/50 hover:text-white rounded-md transition-colors text-slate-400 group">
                         <Server className="w-4 h-4 group-hover:text-amber-400 transition-colors" />
                         Cluster Health
-                    </button>
+                    </Link>
 
                     <p className="px-3 text-[10px] font-bold uppercase tracking-widest text-slate-600 mb-3 mt-6">Settings</p>
 
-                    <button className="w-full flex items-center gap-3 px-3 py-2 text-sm font-medium hover:bg-slate-800/50 hover:text-white rounded-md transition-colors text-slate-400 text-left group cursor-not-allowed opacity-70">
+                    <Link href="/dashboard/settings" className="flex items-center gap-3 px-3 py-2 text-sm font-medium hover:bg-slate-800/50 hover:text-white rounded-md transition-colors text-slate-400 group">
                         <Settings className="w-4 h-4 group-hover:text-slate-300 transition-colors" />
                         Configuration
-                    </button>
+                    </Link>
                 </nav>
                 <div className="p-4 border-t border-slate-800 bg-slate-950">
                     <form action={async () => {

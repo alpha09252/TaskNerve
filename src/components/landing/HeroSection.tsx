@@ -3,11 +3,12 @@
 import React from 'react'
 import { motion } from 'framer-motion'
 import Link from 'next/link'
+import Image from 'next/image'
 import { ArrowRight, ChevronDown } from 'lucide-react'
 
 export function HeroSection() {
     return (
-        <section className="relative min-h-screen flex items-center justify-center overflow-hidden bg-slate-950 pt-20">
+        <section className="relative min-h-screen flex flex-col items-center justify-center overflow-hidden bg-slate-950 pt-32 pb-20">
             {/* Background Effects */}
             <div className="absolute inset-0 z-0">
                 <div className="absolute inset-0 bg-[linear-gradient(to_right,#1e293b_1px,transparent_1px),linear-gradient(to_bottom,#1e293b_1px,transparent_1px)] bg-[size:4rem_4rem] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_0%,#000_70%,transparent_100%)] opacity-20"></div>
@@ -15,7 +16,7 @@ export function HeroSection() {
                 <div className="absolute bottom-0 right-0 w-[800px] h-[600px] bg-emerald-500/5 blur-[100px] rounded-full pointer-events-none"></div>
             </div>
 
-            <div className="container mx-auto px-6 relative z-10 text-center">
+            <div className="container mx-auto px-6 relative z-10 text-center mb-16">
                 <motion.div
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
@@ -65,34 +66,46 @@ export function HeroSection() {
                         View Architecture
                     </Link>
                 </motion.div>
-
-                <motion.div
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    transition={{ duration: 1, delay: 1 }}
-                    className="absolute bottom-10 left-1/2 -translate-x-1/2 animate-bounce hidden md:block"
-                >
-                    <ChevronDown className="w-6 h-6 text-slate-600" />
-                </motion.div>
-
-                {/* Clients / Target Strip inside Hero */}
-                <motion.div
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    transition={{ duration: 1, delay: 0.8 }}
-                    className="mt-20 pt-10 border-t border-slate-800/50"
-                >
-                    <p className="text-slate-500 text-xs font-bold tracking-widest uppercase mb-6">Designed For</p>
-                    <div className="flex flex-wrap justify-center gap-8 md:gap-16 opacity-50 grayscale hover:grayscale-0 transition-all duration-500">
-                        {['Government Ministries', 'GCC Operations', 'CPSUs', 'State IT Bodies'].map((client, i) => (
-                            <div key={i} className="flex items-center gap-2 text-slate-300 font-semibold">
-                                <div className="w-2 h-2 bg-slate-600 rounded-sm rotate-45"></div>
-                                {client}
-                            </div>
-                        ))}
-                    </div>
-                </motion.div>
             </div>
+
+            {/* Dashboard Visual - Priority 1 Fix */}
+            <motion.div
+                initial={{ opacity: 0, y: 50, rotateX: 20 }}
+                animate={{ opacity: 1, y: 0, rotateX: 0 }}
+                transition={{ duration: 1, delay: 0.5, ease: "easeOut" }}
+                className="container mx-auto px-6 relative z-10 perspective-[2000px] group"
+            >
+                <div className="relative rounded-xl border border-slate-700/50 bg-slate-900/50 shadow-[0_0_50px_rgba(59,130,246,0.1)] overflow-hidden transform transition-transform duration-700 group-hover:scale-[1.01]">
+                    <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-blue-500/50 to-transparent opacity-50" />
+                    <Image
+                        src="/dashboard-preview.png"
+                        alt="TaskNerve Operational Dashboard"
+                        width={1400}
+                        height={800}
+                        className="w-full h-auto rounded-xl shadow-2xl"
+                        priority
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-transparent to-transparent opacity-40 pointer-events-none" />
+                </div>
+            </motion.div>
+
+            {/* Clients Strip */}
+            <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ duration: 1, delay: 0.8 }}
+                className="container mx-auto px-6 mt-20 pt-10 border-t border-slate-800/50 text-center"
+            >
+                <p className="text-slate-500 text-xs font-bold tracking-widest uppercase mb-6">Designed For</p>
+                <div className="flex flex-wrap justify-center gap-8 md:gap-16 opacity-50 grayscale hover:grayscale-0 transition-all duration-500">
+                    {['Government Ministries', 'GCC Operations', 'CPSUs', 'State IT Bodies'].map((client, i) => (
+                        <div key={i} className="flex items-center gap-2 text-slate-300 font-semibold">
+                            <div className="w-2 h-2 bg-slate-600 rounded-sm rotate-45"></div>
+                            {client}
+                        </div>
+                    ))}
+                </div>
+            </motion.div>
         </section>
     )
 }
