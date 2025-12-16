@@ -32,7 +32,8 @@ export default async function DashboardPage() {
     // Fetch Context Data for AI
     let contextData = {}
     if (role === 'LEADER') {
-        const { data: signals } = await supabase.from('intelligence_signals').select('*').eq('tenant_id', tenant_id)
+        // Phase 4: Leader sees ALL signals (Cross-Tenant)
+        const { data: signals } = await supabase.from('intelligence_signals').select('*, tenants(slug)')
         contextData = { role, signals }
     } else if (role === 'MANAGER') {
         const { count: pending } = await supabase.from('task_approvals').select('*', { count: 'exact', head: true }).eq('tenant_id', tenant_id).eq('status', 'PENDING')

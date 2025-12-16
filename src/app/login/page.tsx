@@ -6,9 +6,9 @@ import { createClient } from '@/lib/supabase/client'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card'
+import { Card, CardContent, CardFooter } from '@/components/ui/card' // Simplified imports
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
-import { Loader2 } from 'lucide-react'
+import { Loader2, ShieldCheck, Lock } from 'lucide-react'
 
 export default function LoginPage() {
     const [email, setEmail] = useState('')
@@ -32,55 +32,74 @@ export default function LoginPage() {
             setError(error.message)
             setLoading(false)
         } else {
-            router.push('/dashboard')
             router.refresh()
+            router.push('/dashboard')
         }
     }
 
     return (
-        <div className="flex min-h-screen items-center justify-center bg-slate-50 p-4">
-            <Card className="w-full max-w-md">
-                <CardHeader>
-                    <CardTitle>TaskNerve Login</CardTitle>
-                    <CardDescription>Enter your credentials to access the platform.</CardDescription>
-                </CardHeader>
-                <form onSubmit={handleLogin}>
-                    <CardContent className="space-y-4">
+        <div className="flex min-h-screen flex-col items-center justify-center bg-slate-100 dark:bg-slate-950 p-4">
+
+            {/* Enterprise Header */}
+            <div className="mb-8 text-center space-y-2">
+                <div className="flex items-center justify-center gap-2 text-slate-900 dark:text-white">
+                    <ShieldCheck className="h-8 w-8 text-blue-700" />
+                    <h1 className="text-3xl font-bold tracking-tight uppercase">TaskNerve</h1>
+                </div>
+                <p className="text-sm font-medium text-slate-600 dark:text-slate-400 uppercase tracking-widest">
+                    Execution Intelligence for Global Capability Centers
+                </p>
+            </div>
+
+            <Card className="w-full max-w-[400px] border-t-4 border-t-blue-700 shadow-xl rounded-sm">
+                <CardContent className="pt-8 space-y-6">
+                    <div className="text-center space-y-1 pb-2 border-b border-slate-100 dark:border-slate-800">
+                        <h2 className="text-lg font-semibold text-slate-900 dark:text-white">Authorized Access Only</h2>
+                        <p className="text-xs text-slate-500">Secure • Governed • Explainable</p>
+                    </div>
+
+                    <form onSubmit={handleLogin} className="space-y-4">
                         {error && (
-                            <Alert variant="destructive">
-                                <AlertTitle>Error</AlertTitle>
-                                <AlertDescription>{error}</AlertDescription>
+                            <Alert variant="destructive" className="rounded-sm py-2">
+                                <AlertTitle className="text-xs font-bold">Access Denied</AlertTitle>
+                                <AlertDescription className="text-xs">{error}</AlertDescription>
                             </Alert>
                         )}
                         <div className="space-y-2">
-                            <Label htmlFor="email">Email</Label>
+                            <Label htmlFor="email" className="text-xs uppercase tracking-wide font-semibold text-slate-500">Corporate ID</Label>
                             <Input
                                 id="email"
                                 type="email"
-                                placeholder="m@example.com"
+                                placeholder="user@company.com"
                                 value={email}
                                 onChange={(e) => setEmail(e.target.value)}
                                 required
+                                className="rounded-sm border-slate-300 focus:border-blue-600 focus:ring-blue-600"
                             />
                         </div>
                         <div className="space-y-2">
-                            <Label htmlFor="password">Password</Label>
+                            <Label htmlFor="password" className="text-xs uppercase tracking-wide font-semibold text-slate-500">Password</Label>
                             <Input
                                 id="password"
                                 type="password"
                                 value={password}
                                 onChange={(e) => setPassword(e.target.value)}
                                 required
+                                className="rounded-sm border-slate-300 focus:border-blue-600 focus:ring-blue-600"
                             />
                         </div>
-                    </CardContent>
-                    <CardFooter>
-                        <Button type="submit" className="w-full" disabled={loading}>
-                            {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-                            Sign In
+                        <Button type="submit" className="w-full rounded-sm bg-slate-900 hover:bg-slate-800 text-white font-medium shadow-sm transition-all" disabled={loading}>
+                            {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Lock className="mr-2 h-4 w-4 opacity-70" />}
+                            Authenticate
                         </Button>
-                    </CardFooter>
-                </form>
+                    </form>
+                </CardContent>
+                <CardFooter className="bg-slate-50 dark:bg-slate-900 py-3 text-center justify-center border-t border-slate-100 dark:border-slate-800">
+                    <p className="text-[10px] text-slate-400 flex items-center gap-1">
+                        <ShieldCheck className="h-3 w-3" />
+                        System monitored for compliance auditing.
+                    </p>
+                </CardFooter>
             </Card>
         </div>
     )

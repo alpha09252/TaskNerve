@@ -3,7 +3,7 @@
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
-import { MessageCircle, X, Send } from 'lucide-react'
+import { MessageCircle, X, Send, Sparkles, BrainCircuit, Loader2 } from 'lucide-react'
 import { useState, useRef, useEffect } from 'react'
 
 export function ChatWidget({ context }: { context: Record<string, unknown> }) {
@@ -20,11 +20,17 @@ export function ChatWidget({ context }: { context: Record<string, unknown> }) {
         }
     }, [messages])
 
-    const handleSubmit = async (e: React.FormEvent) => {
-        e.preventDefault()
-        if (!localInput.trim() || isLoading) return
+    const suggestions = [
+        "What are the top risks?",
+        "Show critical SLA breaches",
+        "Which team members are overloaded?",
+        "Explain the intelligence signals"
+    ]
 
-        const userMsg = { role: 'user', content: localInput, id: Date.now().toString() }
+    const handleSend = async (text: string) => {
+        if (!text.trim() || isLoading) return
+
+        const userMsg = { role: 'user', content: text, id: Date.now().toString() }
         setMessages(prev => [...prev, userMsg])
         setLocalInput('')
         setIsLoading(true)
@@ -60,68 +66,99 @@ export function ChatWidget({ context }: { context: Record<string, unknown> }) {
             }
         } catch (err) {
             console.error('Chat failed', err)
-            setMessages(prev => [...prev, { role: 'assistant', content: 'Error: Could not reach AI.', id: Date.now().toString() }])
+            setMessages(prev => [...prev, { role: 'assistant', content: 'Error: Could not reach Intelligence Engine.', id: Date.now().toString() }])
         } finally {
             setIsLoading(false)
         }
+    }
+
+    const onSubmit = (e: React.FormEvent) => {
+        e.preventDefault()
+        handleSend(localInput)
     }
 
     if (!isOpen) {
         return (
             <Button
                 onClick={() => setIsOpen(true)}
-                className="fixed bottom-4 right-4 h-12 w-12 rounded-full shadow-lg z-50"
+                className="fixed bottom-6 right-6 h-14 w-14 rounded-full shadow-xl z-50 bg-blue-600 hover:bg-blue-700 transition-transform hover:scale-105"
             >
-                <MessageCircle className="h-6 w-6" />
+                <Sparkles className="h-6 w-6 text-white" />
             </Button>
         )
     }
 
     return (
-        <Card className="fixed bottom-4 right-4 w-80 md:w-96 h-[500px] flex flex-col shadow-xl z-50 bg-white">
-            <CardHeader className="p-4 border-b flex flex-row items-center justify-between space-y-0">
-                <CardTitle className="text-sm font-medium flex items-center gap-2">
-                    <MessageCircle className="h-4 w-4 text-blue-500" />
-                    TaskNerve Assistant
+        <Card className="fixed bottom-6 right-6 w-96 h-[600px] flex flex-col shadow-2xl z-50 bg-white border-none ring-1 ring-slate-900/5">
+            <CardHeader className="p-4 border-b bg-slate-900 text-white rounded-t-lg flex flex-row items-center justify-between space-y-0">
+                <CardTitle className="text-sm font-bold flex items-center gap-2 uppercase tracking-wide">
+                    <BrainCircuit className="h-4 w-4 text-blue-400" />
+                    Intelligence Assistant
                 </CardTitle>
-                <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => setIsOpen(false)}>
+                <Button variant="ghost" size="icon" className="h-6 w-6 text-slate-300 hover:text-white hover:bg-slate-800" onClick={() => setIsOpen(false)}>
                     <X className="h-4 w-4" />
                 </Button>
             </CardHeader>
-            <CardContent className="flex-1 overflow-y-auto p-4 space-y-4" ref={scrollRef}>
+            <CardContent className="flex-1 overflow-y-auto p-4 space-y-4 bg-slate-50" ref={scrollRef}>
                 {messages.length === 0 && (
-                    <div className="text-sm text-slate-500 text-center mt-20">
-                        Ask me about your dashboard...
+                    <div className="mt-8 space-y-6">
+                        <div className="text-center space-y-2">
+                            <div className="bg-blue-100 w-12 h-12 rounded-full flex items-center justify-center mx-auto mb-3">
+                                <Sparkles className="w-6 h-6 text-blue-600" />
+                            </div>
+                            <h3 className="text-sm font-semibold text-slate-900">How can I help you optimize?</h3>
+                            <p className="text-xs text-slate-500 max-w-[200px] mx-auto">
+                                I have access to real-time risk data and tenant intelligence.
+                            </p>
+                        </div>
+
+                        <div className="grid gap-2">
+                            {suggestions.map((s) => (
+                                <button
+                                    key={s}
+                                    onClick={() => handleSend(s)}
+                                    className="w-full text-left p-3 text-xs bg-white rounded-md border border-slate-200 hover:border-blue-300 hover:text-blue-700 transition-colors shadow-sm"
+                                >
+                                    {s}
+                                </button>
+                            ))}
+                        </div>
                     </div>
                 )}
                 {messages.map(m => (
                     <div key={m.id} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-                        <div className={`max-w-[80%] rounded-lg p-3 text-sm ${m.role === 'user'
-                            ? 'bg-blue-600 text-white'
-                            : 'bg-slate-100 text-slate-900'
+                        <div className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm shadow-sm ${m.role === 'user'
+                            ? 'bg-blue-600 text-white rounded-tr-sm'
+                            : 'bg-white text-slate-800 border border-slate-100 rounded-tl-sm'
                             }`}>
+                            {m.role === 'assistant' && (
+                                <div className="flex items-center gap-1 mb-1 opacity-50 text-[10px] font-bold uppercase tracking-wider">
+                                    <BrainCircuit className="w-3 h-3" /> System
+                                </div>
+                            )}
                             {m.content}
                         </div>
                     </div>
                 ))}
                 {isLoading && (
                     <div className="flex justify-start">
-                        <div className="bg-slate-100 rounded-lg p-3 text-sm animate-pulse">
-                            Thinking...
+                        <div className="bg-white border border-slate-100 rounded-2xl rounded-tl-sm p-4 text-sm flex items-center gap-2">
+                            <Loader2 className="w-4 h-4 animate-spin text-blue-600" />
+                            <span className="text-slate-500 text-xs">Processing signals...</span>
                         </div>
                     </div>
                 )}
             </CardContent>
-            <CardFooter className="p-3 border-t">
-                <form onSubmit={handleSubmit} className="flex w-full gap-2">
+            <CardFooter className="p-3 border-t bg-white rounded-b-lg">
+                <form onSubmit={onSubmit} className="flex w-full gap-2 relative">
                     <Input
                         value={localInput}
                         onChange={(e) => setLocalInput(e.target.value)}
-                        placeholder="Type a message..."
-                        className="flex-1"
+                        placeholder="Query the intelligence engine..."
+                        className="flex-1 pr-10 border-slate-200 focus-visible:ring-blue-600"
                     />
-                    <Button type="submit" size="icon" disabled={isLoading}>
-                        <Send className="h-4 w-4" />
+                    <Button type="submit" size="icon" disabled={isLoading} className="absolute right-1 top-1 h-8 w-8 bg-blue-600 hover:bg-blue-700">
+                        <Send className="h-3 w-3" />
                     </Button>
                 </form>
             </CardFooter>
