@@ -2,9 +2,12 @@ import { createClient } from '@/lib/supabase/server'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { AlertTriangle, CheckCircle2, MoreHorizontal, Send, Paperclip, ChevronDown, PlayCircle, Clock, AlertCircle } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, Activity, AlertCircle, ShieldAlert } from 'lucide-react'
+import { EmbeddedChat } from '@/components/dashboard/embedded-chat'
 
-// --- Mock Components for specific visual elements ---
+// --- Visual Components ---
+import { SignalEvidence } from '@/components/dashboard/signal-evidence'
+
 
 function HealthMetricCard({ title, value, subtext, indicatorColor, indicatorType }: {
     title: string, value: React.ReactNode, subtext: string, indicatorColor: string, indicatorType: 'dot' | 'triangle' | 'plus'
@@ -13,9 +16,9 @@ function HealthMetricCard({ title, value, subtext, indicatorColor, indicatorType
         <Card className="border-slate-200 shadow-sm bg-white">
             <CardHeader className="pb-2 flex flex-row items-center justify-between space-y-0">
                 <CardTitle className="text-xs font-bold text-slate-700">{title}</CardTitle>
-                {indicatorType === 'dot' && <div className={`w - 2.5 h - 2.5 rounded - full ${indicatorColor} `} />}
-                {indicatorType === 'triangle' && <div className={`w - 0 h - 0 border - l - [5px] border - l - transparent border - r - [5px] border - r - transparent border - b - [8px] ${indicatorColor.replace('bg-', 'border-b-')} `} />}
-                {indicatorType === 'plus' && <div className={`flex items - center justify - center w - 4 h - 4 rounded - full ${indicatorColor} text - white font - bold text - [10px]`}>+</div>}
+                {indicatorType === 'dot' && <div className={`w-2.5 h-2.5 rounded-full ${indicatorColor}`} />}
+                {indicatorType === 'triangle' && <div className={`w-0 h-0 border-l-[5px] border-l-transparent border-r-[5px] border-r-transparent border-b-[8px] ${indicatorColor.replace('bg-', 'border-b-')}`} />}
+                {indicatorType === 'plus' && <div className={`flex items-center justify-center w-4 h-4 rounded-full ${indicatorColor} text-white font-bold text-[10px]`}>+</div>}
             </CardHeader>
             <CardContent>
                 <div className="text-3xl font-bold text-slate-900 tracking-tight">{value}</div>
@@ -25,236 +28,208 @@ function HealthMetricCard({ title, value, subtext, indicatorColor, indicatorType
     )
 }
 
-function ClusterCard({ name, status, colorClass, borderClass }: { name: string, status: string, colorClass: string, borderClass: string }) {
-    return (
-        <div className={`p - 4 rounded - lg bg - slate - 50 border - l - 4 ${borderClass} shadow - sm border - t border - r border - b border - slate - 200`}>
-            <h4 className="font-bold text-sm text-slate-900">{name}</h4>
-            <div className={`text - xs font - medium mt - 1 ${colorClass} `}>Status: {status}</div>
-        </div>
-    )
-}
+import { SignalActionButton } from '@/components/dashboard/signal-action-button'
 
-function SignalRow({ title, type, description, badges }: { title: string, type: 'HIGH' | 'WARNING' | 'CRITICAL', description: string[], badges?: string[] }) {
-    const bg = type === 'HIGH' ? 'bg-amber-50' : type === 'CRITICAL' ? 'bg-red-50' : 'bg-slate-50'
-    const icon = type === 'HIGH' ? <AlertTriangle className="w-4 h-4 text-amber-500" /> : type === 'CRITICAL' ? <AlertTriangle className="w-4 h-4 text-red-500" /> : <AlertCircle className="w-4 h-4 text-blue-500" />
-    const badgeColor = type === 'HIGH' ? 'bg-amber-500 hover:bg-amber-600' : type === 'CRITICAL' ? 'bg-red-500 hover:bg-red-600' : 'bg-blue-500'
+// ... existing code ...
+
+function SignalRow({ title, type, description, date, layer, action, id, tenantId, metadata }: { title: string, type: 'HIGH' | 'MEDIUM' | 'LOW' | 'CRITICAL', description: string, date: string, layer: string, action?: string, id: string, tenantId: string, metadata: any }) {
+    const isGov = layer === 'GOVERNANCE'
+    const bg = isGov ? 'bg-slate-900 border-slate-800' : (type === 'HIGH' || type === 'CRITICAL') ? 'bg-amber-50 border-amber-200' : 'bg-white border-slate-200'
+    const titleColor = isGov ? 'text-white' : 'text-slate-900'
+    const descColor = isGov ? 'text-slate-400' : 'text-slate-600'
+
+    // Icon (omitted for brevity, assume unchanged logic or keep existing if possible, but replace tool requires full block if I replace the function)
+    // Actually, let's just replace the render part or the function signature and body if easier.
+    // I need to add 'id' to props.
+
+    let icon = <AlertCircle className="w-4 h-4 text-blue-500" />
+    if (layer === 'GOVERNANCE') icon = <ShieldAlert className="w-4 h-4 text-purple-400" />
+    else if (type === 'CRITICAL') icon = <AlertTriangle className="w-4 h-4 text-red-500" />
+    else if (type === 'HIGH') icon = <AlertTriangle className="w-4 h-4 text-amber-500" />
+
+    let badgeColor = 'bg-blue-100 text-blue-700'
+    if (isGov) badgeColor = 'bg-purple-900 text-purple-100 border-purple-700'
+    else if (type === 'CRITICAL') badgeColor = 'bg-red-100 text-red-700 border-red-200'
+    else if (type === 'HIGH') badgeColor = 'bg-amber-100 text-amber-700 border-amber-200'
 
     return (
-        <div className={`p - 4 rounded - lg border border - slate - 200 ${bg} flex flex - col md: flex - row gap - 4 items - start md: items - center justify - between`}>
-            <div className="flex gap-3">
+        <div className={`p-4 rounded-lg border ${bg} flex flex-col gap-3`}>
+            <div className="flex gap-3 items-start">
                 <div className="mt-1">{icon}</div>
-                <div>
+                <div className="flex-1">
                     <div className="flex items-center gap-2 mb-1">
-                        <h4 className="text-sm font-bold text-slate-900">{title}</h4>
-                        <Badge className={`${badgeColor} text - white text - [10px] px - 1.5 py - 0 rounded - sm`}>{type}</Badge>
+                        <h4 className={`text-sm font-bold ${titleColor}`}>{title}</h4>
+                        <Badge variant="outline" className={`${badgeColor} text-[10px] px-1.5 py-0 h-5`}>{layer}</Badge>
+                        <span className="text-[10px] text-slate-400 font-mono ml-auto">{new Date(date).toLocaleTimeString()}</span>
                     </div>
-                    <ul className="space-y-1">
-                        {description.map((d, i) => (
-                            <li key={i} className="text-xs text-slate-600 flex items-center gap-1.5">
-                                <span className="w-1 h-1 rounded-full bg-slate-400" />
-                                {d}
-                            </li>
-                        ))}
-                    </ul>
+                    <p className={`text-xs ${descColor} leading-relaxed`}>{description}</p>
                 </div>
             </div>
-            <Button variant="secondary" size="sm" className="bg-white border border-slate-200 hover:bg-slate-100 text-xs font-medium px-4 h-8">
-                {type === 'CRITICAL' ? 'Investigate' : 'View Analysis'}
-            </Button>
+
+            {action && (
+                <div className={`pl-7 pt-2 border-t ${isGov ? 'border-slate-800' : 'border-slate-100'} flex items-center justify-between`}>
+                    <div className="flex items-center gap-2">
+                        <span className="text-[10px] font-mono uppercase text-slate-400">Recommended Action:</span>
+                        <span className={`text-xs font-medium ${isGov ? 'text-purple-300' : 'text-slate-700'}`}>{action}</span>
+                        <SignalEvidence tenantId={tenantId} signalMetadata={metadata} />
+                    </div>
+                    <SignalActionButton signalId={id} actionType={action} />
+                </div>
+            )}
         </div>
     )
 }
-
-import { EmbeddedChat } from '@/components/dashboard/embedded-chat'
 
 export async function LeaderView({ tenantId }: { tenantId: string }) {
     const supabase = await createClient()
 
-    // Data verification for "Next to Complete" (Just picking one active task)
-    const { data: upcomingTask } = await supabase
-        .from('tasks')
-        .select('*')
-        .eq('status', 'IN_PROGRESS')
-        .limit(1)
-        .maybeSingle()
+    // 1. Fetch Scope (Hardcoded for MVP adaptation)
+    const { data: { user } } = await supabase.auth.getUser()
+    let scope: 'PLATFORM' | 'TENANT' = 'TENANT'
 
-    // Leader sees ALL signals
-    const { data: signals } = await supabase
+    if (user) {
+        const { data: profile } = await supabase
+            .from('user_profiles')
+            .select('leader_scope')
+            .eq('id', user.id)
+            .single()
+
+        const leaderScope = profile?.leader_scope
+        if (leaderScope === 'PLATFORM' || leaderScope === 'TENANT') {
+            scope = leaderScope
+        }
+    }
+
+    // 2. Fetch Signals (RLS Filtered automatically to Tenant, but Platform creates issue with Phase3 RLS)
+    // We fetch all signals available to this user.
+    let { data: rawSignals } = await supabase
         .from('intelligence_signals')
         .select('*')
         .order('created_at', { ascending: false })
+        .limit(50)
+
+    // 3. Application-Level Filtering (Governance Logic)
+    let signals = rawSignals || []
+
+    if (scope === 'PLATFORM') {
+        // Platform Leaders can ONLY see GOVERNANCE layer signals
+        // RLS currently shows ALL, so we filter strictly here.
+        signals = signals.filter(s => s.metadata?.layer === 'GOVERNANCE')
+    } else {
+        // Tenant Leaders see everything for their tenant (Operational + Governance)
+        // RLS should already filter to their tenant_id, but let's be safe if Phase3 RLS is loose
+        signals = signals.filter(s => s.tenant_id === tenantId)
+    }
+
+    // Limit after filtering
+    signals = signals.slice(0, 20)
+
+    // Calculate generic metrics based on visible signals
+    const criticalCount = signals.filter(s => s.severity === 'CRITICAL').length
+    const highCount = signals.filter(s => s.severity === 'HIGH').length
+    const govCount = signals.filter(s => s.metadata?.layer === 'GOVERNANCE').length
 
     return (
-        <div className="p-6 min-h-screen bg-slate-100 text-slate-900 font-sans">
-            {/* Header */}
-            <div className="mb-6">
-                <h1 className="text-2xl font-bold text-slate-800 tracking-tight">Operational Command Center</h1>
+        <div className="p-6 min-h-screen bg-slate-50 text-slate-900 font-sans">
+            <div className="mb-6 flex justify-between items-center">
+                <div>
+                    <h1 className="text-2xl font-bold text-slate-800 tracking-tight">
+                        {scope === 'PLATFORM' ? 'Platform Governance Board' : 'Tenant Executive Dashboard'}
+                    </h1>
+                    <p className="text-xs text-slate-500">
+                        {scope === 'PLATFORM' ? 'Cross-Tenant Risk Visibility • Strategic Oversight' : 'Operational Health • Risk Mitigation'}
+                    </p>
+                </div>
+                <div className="flex items-center gap-2">
+                    <Badge variant={scope === 'PLATFORM' ? 'default' : 'secondary'} className="uppercase">
+                        SCOPE: {scope}
+                    </Badge>
+                </div>
             </div>
 
             <div className="grid grid-cols-12 gap-6">
 
-                {/* --- Left Column (Main) - Starts at col 1, spans 8 --- */}
+                {/* --- Left Column (Main) --- */}
                 <div className="col-span-12 lg:col-span-8 space-y-6">
 
                     {/* 1. Metrics Row */}
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                         <HealthMetricCard
-                            title="Execution Health"
-                            value="7.2/10"
-                            subtext="High impact: $4.5M projected penalty"
-                            indicatorColor="bg-amber-400" indicatorType="dot"
+                            title={scope === 'PLATFORM' ? "Global Governance Score" : "Execution Score"}
+                            value={`${(Math.max(0, Math.min(10, 10 - criticalCount * 0.5))).toFixed(1)}/10`}
+                            subtext="Real-time Risk Assessment"
+                            indicatorColor="bg-emerald-500" indicatorType="dot"
                         />
                         <HealthMetricCard
-                            title="SLA Breach Risk"
-                            value={<span className="flex items-center gap-1">5 <AlertTriangle className="w-4 h-4 text-red-500" /></span>}
-                            subtext="Tasks requiring severe intervention"
-                            indicatorColor="text-red-500" indicatorType="triangle"
+                            title="Active Risk Patterns"
+                            value={govCount}
+                            subtext="Systemic Issues Detected"
+                            indicatorColor="bg-purple-500" indicatorType="triangle"
                         />
                         <HealthMetricCard
-                            title="Pending Gates"
-                            value="11"
-                            subtext="Superior to 4 progers" // Mimicking image text style
-                            indicatorColor="bg-amber-400" indicatorType="dot"
+                            title="Critical Incidents"
+                            value={criticalCount}
+                            subtext="Requiring Immediate Action"
+                            indicatorColor="bg-red-500" indicatorType="triangle"
                         />
                         <HealthMetricCard
-                            title="Blocked Executions"
-                            value="8"
-                            subtext="Temporal-7 punct" // Mimicking image text style
+                            title="Pending Interventions"
+                            value={signals?.length || 0}
+                            subtext="Total Signal Volume"
                             indicatorColor="bg-blue-500" indicatorType="plus"
                         />
                     </div>
 
-                    {/* 2. Tenant Cluster Health Overview */}
-                    <div className="bg-white p-5 rounded-lg border border-slate-200 shadow-sm">
-                        <h3 className="text-sm font-bold text-slate-800 mb-4">Tenant Cluster Health Overview</h3>
-                        <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
-                            <ClusterCard name="Cluster Alpha" status="Stable" colorClass="text-emerald-700" borderClass="border-l-emerald-500" />
-                            <ClusterCard name="Cluster Delta" status="At Risk (W. Bottleneck)" colorClass="text-amber-700" borderClass="border-l-amber-500" />
-                            <ClusterCard name="Gov Unit 4" status="Stable" colorClass="text-emerald-700" borderClass="border-l-emerald-500" />
-                            <ClusterCard name="Gov Unit 6" status="Stable" colorClass="text-emerald-700" borderClass="border-l-emerald-500" />
-                            <ClusterCard name="Gov Unit 7" status="Stable" colorClass="text-emerald-700" borderClass="border-l-emerald-500" />
-                            <ClusterCard name="Gov Unit 7" status="Critical (Policy Violation)" colorClass="text-red-700" borderClass="border-l-red-500" />
+                    {/* 2. Signals Feed */}
+                    <div className="space-y-4">
+                        <div className="flex justify-between items-center">
+                            <h3 className="text-sm font-bold text-slate-800 uppercase tracking-wider">
+                                {scope === 'PLATFORM' ? 'Governance Intelligence Feed' : 'Operational & Risk Feed'}
+                            </h3>
                         </div>
-                    </div>
 
-                    {/* 3. Prioritized Intelligence Signals */}
-                    <div className="space-y-3">
-                        <h3 className="text-sm font-bold text-slate-800">Prioritized Intelligence Signals</h3>
                         <div className="space-y-3">
-                            <SignalRow
-                                title="Invoice Approval Delays (50k+)"
-                                type="HIGH"
-                                description={[
-                                    "Significant backlog, flagged SLA penalty approaching.",
-                                    "12 hours overdue expected Aug past 2 weeks."
-                                ]}
-                            />
-                            <SignalRow
-                                title="Recurring delay pattern detected across Finance Shared Services"
-                                type="HIGH" // Using High to match amber icon
-                                description={[
-                                    "Detected average execution time increased by 29%.",
-                                    "Swelled queue, flagged for oversight."
-                                ]}
-                            />
-                            <SignalRow
-                                title="Gov Unit 7 shows policy violations, attention required immediately."
-                                type="CRITICAL"
-                                description={[
-                                    "Meeting specific policy requirements failed for criteria 1032 and 2.",
-                                    "Two critical tasks flagged for compliance review."
-                                ]}
-                            />
+                            {signals && signals.map((s) => (
+                                <SignalRow
+                                    key={s.id}
+                                    id={s.id}
+                                    title={s.title}
+                                    type={s.severity}
+                                    description={s.description}
+                                    date={s.created_at}
+                                    layer={s.metadata?.layer || 'OPERATIONAL'}
+                                    action={s.metadata?.suggested_action}
+                                    tenantId={tenantId}
+                                    metadata={s.metadata}
+                                />
+                            ))}
+                            {(!signals || signals.length === 0) && (
+                                <div className="p-12 text-center border-2 border-dashed border-slate-200 rounded-lg">
+                                    <CheckCircle2 className="w-10 h-10 text-emerald-500 mx-auto mb-3" />
+                                    <h4 className="text-sm font-bold text-slate-700">Zero Active Risks</h4>
+                                    <p className="text-xs text-slate-500 max-w-xs mx-auto mt-1">
+                                        No signals match your leadership scope. Systems are operating within defined governance parameters.
+                                    </p>
+                                </div>
+                            )}
                         </div>
                     </div>
 
                 </div>
 
-                {/* --- Right Column - Starts at col 9, spans 4 --- */}
+                {/* --- Right Column --- */}
                 <div className="col-span-12 lg:col-span-4 space-y-6">
-
-                    {/* 1. Execution Timeline (Mock) */}
-                    <div className="bg-white p-4 rounded-lg border border-slate-200 shadow-sm">
-                        <h3 className="text-sm font-bold text-slate-800 mb-3">Execution Timeline</h3>
-                        <div className="flex h-3 w-full rounded-full overflow-hidden mb-2">
-                            <div className="bg-slate-200 w-[15%]" />
-                            <div className="bg-slate-300 w-[10%]" />
-                            <div className="bg-blue-500 w-[30%]" />
-                            <div className="bg-amber-400 w-[20%]" />
-                            <div className="bg-red-500 w-[10%]" />
-                            <div className="bg-emerald-500 w-[15%]" />
-                        </div>
-                        <div className="flex justify-between text-[10px] text-slate-500 px-1">
-                            <span>Queued</span>
-                            <span>In Progress</span>
-                            <span>Waiting</span>
-                            <span>SLA Breach</span>
-                            <span>Complete</span>
+                    {/* Embedded Assistant */}
+                    <div className="h-[600px] sticky top-6">
+                        <EmbeddedChat context={{ role: 'LEADER', signals }} role="LEADER" />
+                        <div className="mt-4 p-4 bg-white border border-slate-200 rounded-lg">
+                            <h4 className="text-xs font-bold text-slate-700 mb-2 uppercase">Platform Positioning</h4>
+                            <p className="text-[10px] text-slate-500 leading-normal">
+                                TaskNerve distinguishes between <strong>Execution</strong> (Jira) and <strong>Governance</strong> (TaskNerve).
+                                Leadership insights are computed deterministically to prevent bias and operational noise.
+                            </p>
                         </div>
                     </div>
-
-                    {/* 2. Next to Complete */}
-                    <div className="bg-white p-4 rounded-lg border border-slate-200 shadow-sm">
-                        <div className="flex justify-between items-center mb-4">
-                            <h3 className="text-sm font-bold text-slate-800 flex items-center gap-1">
-                                Next to Complete <ChevronDown className="w-3 h-3" />
-                            </h3>
-                        </div>
-
-                        <div className="flex items-start gap-3">
-                            {/* Status Dot */}
-                            <div className="mt-1.5"><AlertCircle className="w-4 h-4 text-red-500" /></div>
-
-                            <div className="flex-1">
-                                <div className="flex justify-between items-start">
-                                    <h4 className="text-sm font-bold text-slate-900 leading-tight">
-                                        {upcomingTask ? upcomingTask.title : "Fix API Endpoint Security Bug"}
-                                    </h4>
-                                    <span className="text-[10px] flex items-center gap-1 text-slate-500 font-medium"> <div className="w-1.5 h-1.5 rounded-full bg-red-500" /> Critical</span>
-                                </div>
-
-                                <div className="flex items-center gap-2 mt-2">
-                                    <div className="w-6 h-6 rounded-full border-2 border-white bg-slate-200 flex items-center justify-center text-[9px] font-bold text-slate-500 overflow-hidden">
-                                        AR
-                                    </div>
-                                    <div className="text-xs">
-                                        <div className="font-bold text-slate-700">Anna Rivera</div>
-                                        <div className="text-[10px] text-slate-400">Owacity • Overdue 50m</div>
-                                    </div>
-                                    <div className="flex-1 h-8 ml-2">
-                                        {/* Tiny sparkline mock */}
-                                        <svg viewBox="0 0 100 30" width="100%" height="100%" preserveAspectRatio="none" className="overflow-visible">
-                                            <path d="M0 25 C 20 25, 30 10, 50 5 S 80 20, 100 22" fill="none" stroke="#ef4444" strokeWidth="2" vectorEffect="non-scaling-stroke" />
-                                            <path d="M0 25 C 20 25, 30 10, 50 5 S 80 20, 100 22 V 30 H 0 Z" fill="url(#grad)" stroke="none" opacity="0.1" />
-                                            <defs>
-                                                <linearGradient id="grad" x1="0%" y1="0%" x2="0%" y2="100%">
-                                                    <stop offset="0%" stopColor="#ef4444" stopOpacity="1" />
-                                                    <stop offset="100%" stopColor="#ef4444" stopOpacity="0" />
-                                                </linearGradient>
-                                            </defs>
-                                        </svg>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div className="mt-4 pt-4 border-t border-slate-100 flex justify-between text-[10px] text-slate-400 font-mono">
-                            <span className="cursor-pointer hover:text-blue-600">View Execution Board</span>
-                            <div className="flex gap-3">
-                                <span>76%</span>
-                                <span>76%</span>
-                                <span>70%</span>
-                                <span>73%</span>
-                                <span>79%</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* 3. Embedded Assistant */}
-                    <div className="h-[350px]">
-                        <EmbeddedChat />
-                    </div>
-
                 </div>
             </div>
         </div>
