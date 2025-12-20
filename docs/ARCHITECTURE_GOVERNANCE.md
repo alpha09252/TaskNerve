@@ -35,11 +35,11 @@ In this MVP, the Intelligence Engine is triggered manually via **"RUN_DIAGNOSTIC
 
 ## 5. Technology Stack
 
--   **Framework:** Next.js 14 (App Router, Server Actions)
+-   **Framework:** Next.js 16 (App Router, Server Actions)
 -   **Language:** TypeScript
 -   **Database:** Supabase (PostgreSQL)
 -   **Auth:** Supabase Auth (with RLS)
--   **AI Engine:** Google Gemini Pro (via Vercel AI SDK)
+-   **AI Engine:** Groq (Llama 3.1 8b) (via Vercel AI SDK)
 -   **Styling:** Tailwind CSS + Shadcn/UI
 
 ## 6. Directory Structure

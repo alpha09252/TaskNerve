@@ -25,7 +25,7 @@ It solves the **"Governance Paradox"**: providing leadership with deep oversight
 ### 3. Intelligence Engine
 *   **Predictive Analysis:** Background engine scans for SLA breaches, workload imbalances, and process anomalies.
 *   **Governance Signals:** Generates high-level alerts (e.g., "Systemic Risk in Cloud Team") for leaders.
-*   **Chat Interface:** Context-aware AI assistant (powered by Google Gemini) that answers questions based on user role and visibility scope.
+*   **Chat Interface:** Context-aware AI assistant (powered by Groq/Llama 3.1) that answers questions based on user role and visibility scope.
 
 ### 4. Enterprise Grade
 *   **Audit Logging:** Critical actions are logged.
@@ -56,7 +56,7 @@ It solves the **"Governance Paradox"**: providing leadership with deep oversight
 *   **Language:** TypeScript
 *   **Database:** Supabase (PostgreSQL, Auth, RLS)
 *   **Styling:** Tailwind CSS v4 + Shadcn UI + Framer Motion
-*   **AI/LLM:** Vercel AI SDK + Google Gemini
+*   **AI/LLM:** Vercel AI SDK + Groq (Llama 3.1)
 *   **Authentication:** Supabase Auth
 
 ---
@@ -66,7 +66,7 @@ It solves the **"Governance Paradox"**: providing leadership with deep oversight
 ### 1. Prerequisites
 *   Node.js 18+
 *   Supabase Project
-*   Google Gemini API Key
+*   Groq API Key
 
 ### 2. Environment Setup
 Create a `.env.local` file:
@@ -75,7 +75,7 @@ NEXT_PUBLIC_SUPABASE_URL=your_project_url
 NEXT_PUBLIC_SUPABASE_ANON_KEY=your_anon_key
 SUPABASE_SERVICE_ROLE_KEY=your_service_role_key
 CRON_SECRET=your_secret_string
-GROK_GENERATIVE_AI_API_KEY=your_grok_api_key
+GROQ_API_KEY=your_groq_api_key
 ```
 
 ### 3. Installation
