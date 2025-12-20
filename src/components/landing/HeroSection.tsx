@@ -76,7 +76,7 @@ export function HeroSection() {
                 <div className="relative rounded-xl border border-slate-700/50 bg-slate-900 shadow-[0_20px_50px_rgba(0,0,0,0.5)] ring-1 ring-white/10 overflow-hidden group">
                     <div className="absolute inset-0 bg-gradient-to-tr from-blue-500/10 to-purple-500/10 opacity-0 group-hover:opacity-100 transition-opacity duration-1000" />
                     <Image
-                        src="/dashboard-preview.png"
+                        src="/dashboard-preview-new.png"
                         alt="TaskNerve Operational Dashboard"
                         width={1400}
                         height={800}
