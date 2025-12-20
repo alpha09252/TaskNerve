@@ -3,6 +3,12 @@
 import { createClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
 
+// UUID validation helper
+function isValidUUID(id: string): boolean {
+    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    return uuidRegex.test(id);
+}
+
 async function checkManagerRole() {
     const supabase = await createClient()
     const { data: { user } } = await supabase.auth.getUser()
@@ -16,6 +22,14 @@ async function checkManagerRole() {
 }
 
 export async function assignTask(taskId: string, assigneeId: string) {
+    // Input validation
+    if (!isValidUUID(taskId)) {
+        throw new Error('Invalid task ID format')
+    }
+    if (!isValidUUID(assigneeId)) {
+        throw new Error('Invalid assignee ID format')
+    }
+
     const { supabase, profile } = await checkManagerRole()
 
     const { error } = await supabase
@@ -32,6 +46,11 @@ export async function assignTask(taskId: string, assigneeId: string) {
 }
 
 export async function escalateTask(taskId: string) {
+    // Input validation
+    if (!isValidUUID(taskId)) {
+        throw new Error('Invalid task ID format')
+    }
+
     const { supabase, profile } = await checkManagerRole()
 
     const { error } = await supabase
@@ -48,6 +67,11 @@ export async function escalateTask(taskId: string) {
 }
 
 export async function deEscalateTask(taskId: string) {
+    // Input validation
+    if (!isValidUUID(taskId)) {
+        throw new Error('Invalid task ID format')
+    }
+
     const { supabase, profile } = await checkManagerRole()
 
     const { error } = await supabase
@@ -64,6 +88,14 @@ export async function deEscalateTask(taskId: string) {
 }
 
 export async function removeDependency(blockedTaskId: string, blockerTaskId: string) {
+    // Input validation
+    if (!isValidUUID(blockedTaskId)) {
+        throw new Error('Invalid blocked task ID format')
+    }
+    if (!isValidUUID(blockerTaskId)) {
+        throw new Error('Invalid blocker task ID format')
+    }
+
     const { supabase, profile } = await checkManagerRole()
 
     const { error } = await supabase

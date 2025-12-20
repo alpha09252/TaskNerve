@@ -43,11 +43,16 @@ export default async function TenantSetupPage() {
 
     // 4. Check Governance Status
     // Use Service logic or existing RLS if policy allows tenant admin to read.
-    const { data: config } = await supabase
+    const { data: config, error: configError } = await supabase
         .from('tenant_config')
         .select('*')
         .eq('tenant_id', profile.tenant_id)
         .single()
+
+    if (configError) {
+        console.error('Error fetching tenant config:', configError)
+        // Continue with undefined config - user will see empty form
+    }
 
     const isOnboarded = config?.onboarded || false
 

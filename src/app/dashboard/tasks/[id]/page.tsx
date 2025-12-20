@@ -70,14 +70,21 @@ export default async function TaskDetailPage({ params }: { params: Promise<{ id:
     const rawDescription = task.description || ''
     const parts = rawDescription.split('\n\n--- Note by ')
     const mainDescription = parts[0]
-    const noteEntries = parts.slice(1).map((part: string) => {
+    
+    interface NoteEntry {
+        author: string
+        date: string
+        content: string
+    }
+    
+    const noteEntries: NoteEntry[] = parts.slice(1).map((part: string) => {
         const headerEnd = part.indexOf(' ---\n')
         if (headerEnd === -1) return null
         const header = part.substring(0, headerEnd)
         const content = part.substring(headerEnd + 5)
         const [author, date] = header.split(' at ') // naive split, email might contain ' at ' unlikely but possible
         return { author, date, content }
-    }).filter((n: any) => n !== null) as { author: string, date: string, content: string }[]
+    }).filter((n: NoteEntry | null) => n !== null) as NoteEntry[]
 
 
     // Fetch active approval if any
@@ -89,7 +96,11 @@ export default async function TaskDetailPage({ params }: { params: Promise<{ id:
         .single()
 
     // Fetch assignees for Manager Controls
-    let assignees: any[] = []
+    interface UserProfile {
+        id: string
+        role: string
+    }
+    let assignees: UserProfile[] = []
     const userMap: Record<string, string> = {}
 
     if (isManager) {
@@ -122,8 +133,8 @@ export default async function TaskDetailPage({ params }: { params: Promise<{ id:
         // optimization: no user fetch for non-managers
     }
 
-    // Fetch upstream blockers
-    const { data: blockers } = await supabase
+    // Fetch upstream blockers - tenant-scoped
+    const { data: blockers } = profile?.tenant_id ? await supabase
         .from('task_dependencies')
         .select(`
             blocker:blocker_task_id (
@@ -131,10 +142,12 @@ export default async function TaskDetailPage({ params }: { params: Promise<{ id:
                 title,
                 status,
                 priority,
-                assignee_id
+                assignee_id,
+                tenant_id
             )
         `)
         .eq('blocked_task_id', task.id)
+        .eq('blocker.tenant_id', profile.tenant_id) : { data: null }
 
     // Safe blocker processing using explicit checking
     type BlockerJoin = { blocker: { id: string; title: string; status: string; priority: string; assignee_id: string } }
@@ -416,18 +429,36 @@ export default async function TaskDetailPage({ params }: { params: Promise<{ id:
 
 }
 
-function TeamMemberTaskDetails({ task }: { task: any }) {
+interface Task {
+    id: string
+    title: string
+    description?: string
+    status: string
+    priority: string
+    assignee_id?: string
+    created_at: string
+    sla_deadline?: string
+}
+
+function TeamMemberTaskDetails({ task }: { task: Task }) {
     const rawDescription = task.description || ''
     const parts = rawDescription.split('\n\n--- Note by ')
     const mainDescription = parts[0]
-    const noteEntries = parts.slice(1).map((part: string) => {
+    
+    interface NoteEntry {
+        author: string
+        date: string
+        content: string
+    }
+    
+    const noteEntries: NoteEntry[] = parts.slice(1).map((part: string) => {
         const headerEnd = part.indexOf(' ---\n')
         if (headerEnd === -1) return null
         const header = part.substring(0, headerEnd)
         const content = part.substring(headerEnd + 5)
         const [author, date] = header.split(' at ')
         return { author, date, content }
-    }).filter((n: any) => n !== null) as { author: string, date: string, content: string }[]
+    }).filter((n: NoteEntry | null) => n !== null) as NoteEntry[]
 
     const statusMap: Record<string, string> = {
         'WAITING_APPROVAL': '⏸ Blocked – Waiting for manager',

@@ -23,7 +23,7 @@ export async function triggerAnalysis() {
     // So `runAnalysis` MUST be run by someone with access to tasks (Manager/Admin).
 
     if (!['ADMIN', 'MANAGER', 'TENANT_ADMIN'].includes(profile.role)) {
-        throw new Error('Only Managers or Admins can trigger manual analysis.')
+        throw new Error('Only Managers, Tenant Admins, or Admins can trigger manual analysis.')
     }
 
     // Use Service Role to bypass RLS for insertion and to ensure Rule Engine sees all tasks

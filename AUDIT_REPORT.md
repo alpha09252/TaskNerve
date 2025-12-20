@@ -92,8 +92,10 @@ npx tsx scripts/test-db-connection.ts
 // Before
 import { Link, LayoutDashboard, ListTodo, Activity, Server, Settings } from 'lucide-react'
 
-// After (remove unused)
-import { Link } from 'next/link'
+// After (remove unused icons, keep Link import)
+import { Activity, Server, Settings } from 'lucide-react'
+// Note: 'Link' here refers to the navigation component from next/link
+import Link from 'next/link'
 ```
 
 ---

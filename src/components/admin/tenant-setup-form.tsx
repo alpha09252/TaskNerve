@@ -255,10 +255,7 @@ export function TenantSetupForm({ tenantName, onboarded, config, users }: { tena
                                     {users?.map((u) => (
                                         <tr key={u.id} className="bg-white hover:bg-slate-50/50">
                                             <td className="px-4 py-3 font-medium text-slate-900">
-                                                {u.email || 'user@example.com'}
-                                                {/* Fallback if email not in profile, usually it is not, wait... user_profiles might not have email. It usually has ID only. */}
-                                                {/* Checking schema... user_profiles usually has just ID. We might need to mock email or fetch it. */}
-                                                {/* For hackathon, assume ID or display 'User ...' */}
+                                                {u.email || 'User (Email not available)'}
                                                 <div className="text-[10px] text-slate-400 font-mono">{u.id.substring(0, 8)}...</div>
                                             </td>
                                             <td className="px-4 py-3">

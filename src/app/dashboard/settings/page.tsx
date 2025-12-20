@@ -1,19 +1,55 @@
-import { Settings, Lock, Shield, Users, Bell, Database, AlertTriangle, Clock, Target, Zap, Globe, Server, Wifi, Key, Trash2, RefreshCw, Eye, Code, MessageSquare, ShieldCheck, Activity } from 'lucide-react'
+import { Lock, Shield, Users, Bell, AlertTriangle, Target, Zap, Server, Key, Trash2, RefreshCw, ShieldCheck } from 'lucide-react'
+import React from 'react'
 import { createClient } from '@/lib/supabase/server'
+import { redirect } from 'next/navigation'
+import { RefreshButton } from './refresh-button'
 
 export default async function SettingsPage() {
     const supabase = await createClient()
-    const { data: { user } } = await supabase.auth.getUser()
-    const { data: profile } = await supabase.from('user_profiles').select('role').eq('id', user?.id).single()
-    const userRole = profile?.role
-    return (
-        <div className="p-8">
-            <div className="flex items-center justify-between mb-8">
-                <div>
-                    <h1 className="text-2xl font-bold text-slate-900">System Configuration</h1>
-                    <p className="text-slate-500">Global governance policies and platform administration.</p>
+    const { data: { user }, error: authError } = await supabase.auth.getUser()
+    
+    if (authError) {
+        console.error('Auth error:', authError)
+        redirect('/login')
+    }
+    
+    if (!user) {
+        redirect('/login')
+    }
+
+    try {
+        const { data: profile, error: profileError } = await supabase
+            .from('user_profiles')
+            .select('role')
+            .eq('id', user.id)
+            .single()
+
+        if (profileError) {
+            console.error('Profile error:', profileError)
+            // Handle profile error - user might not have a profile
+            return (
+                <div className="p-8">
+                    <div className="bg-white border border-red-200 rounded-lg p-6">
+                        <div className="flex items-center gap-3 mb-4">
+                            <AlertTriangle className="w-5 h-5 text-red-600" />
+                            <h3 className="font-bold text-slate-900">Profile Error</h3>
+                        </div>
+                        <p className="text-slate-500">Unable to load user profile. Please contact support.</p>
+                    </div>
                 </div>
-            </div>
+            )
+        }
+
+        const userRole = profile?.role
+        
+        return (
+            <div className="p-8">
+                <div className="flex items-center justify-between mb-8">
+                    <div>
+                        <h1 className="text-2xl font-bold text-slate-900">System Configuration</h1>
+                        <p className="text-slate-500">Global governance policies and platform administration.</p>
+                    </div>
+                </div>
 
             {userRole === 'ADMIN' ? (
                 <div className="space-y-8">
@@ -464,4 +500,21 @@ export default async function SettingsPage() {
             )}
         </div>
     )
+    } catch (error) {
+        console.error('Settings page error:', error)
+        return (
+            <div className="p-8">
+                <div className="bg-white border border-red-200 rounded-lg p-6">
+                    <div className="flex items-center gap-3 mb-4">
+                        <AlertTriangle className="w-5 h-5 text-red-600" />
+                        <h3 className="font-bold text-slate-900">Settings Error</h3>
+                    </div>
+                    <p className="text-slate-500 mb-4">
+                        Unable to load settings. Please try refreshing the page.
+                    </p>
+                    <RefreshButton />
+                </div>
+            </div>
+        )
+    }
 }

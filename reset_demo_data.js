@@ -54,18 +54,23 @@ async function resetDemoData() {
     }
 
     // 2. Fetch User's Tasks IDs to handle dependencies
-    const { data: userTasks, error: fetchError } = await supabase
-        .from('tasks')
-        .select('id')
-        .eq('assignee_id', user1.id);
+    let taskIds = [];
+    if (!targetUser) {
+        console.log('targetUser not found, skipping task cleanup.');
+    } else {
+        const { data: userTasks, error: fetchError } = await supabase
+            .from('tasks')
+            .select('id')
+            .eq('assignee_id', targetUser.id);
 
-    if (fetchError) {
-        console.error('Error fetching tasks:', fetchError);
-        return;
+        if (fetchError) {
+            console.error('Error fetching tasks:', fetchError);
+            return;
+        }
+
+        taskIds = userTasks.map(t => t.id);
+        console.log(`Found ${taskIds.length} existing tasks to clear.`);
     }
-
-    const taskIds = userTasks.map(t => t.id);
-    console.log(`Found ${taskIds.length} existing tasks to clear.`);
 
     if (taskIds.length > 0) {
         // 3. Clear Dependents (Approvals)
@@ -77,6 +82,7 @@ async function resetDemoData() {
 
         if (approvalError) {
             console.error('Error deleting approvals:', approvalError);
+            return;
         }
 
         // 4. Clear Tasks
@@ -110,7 +116,7 @@ async function resetDemoData() {
             priority: "CRITICAL",
             status: "TODO",
             sla_deadline: twoDaysAgo.toISOString(),
-            assignee_id: user1.id,
+            assignee_id: targetUser.id,
             tenant_id: tenantId
         },
         {
@@ -119,7 +125,7 @@ async function resetDemoData() {
             priority: "HIGH",
             status: "TODO",
             sla_deadline: today.toISOString(),
-            assignee_id: user1.id,
+            assignee_id: targetUser.id,
             tenant_id: tenantId
         },
         {
@@ -128,7 +134,7 @@ async function resetDemoData() {
             priority: "MEDIUM",
             status: "TODO",
             sla_deadline: today.toISOString(),
-            assignee_id: user1.id,
+            assignee_id: targetUser.id,
             tenant_id: tenantId
         },
         {
@@ -137,7 +143,7 @@ async function resetDemoData() {
             priority: "HIGH",
             status: "IN_PROGRESS",
             sla_deadline: tomorrow.toISOString(),
-            assignee_id: user1.id,
+            assignee_id: targetUser.id,
             tenant_id: tenantId
         },
         {
@@ -146,7 +152,7 @@ async function resetDemoData() {
             priority: "MEDIUM",
             status: "BLOCKED",
             sla_deadline: nextWeek.toISOString(),
-            assignee_id: user1.id,
+            assignee_id: targetUser.id,
             tenant_id: tenantId
         },
         {
@@ -155,7 +161,7 @@ async function resetDemoData() {
             priority: "HIGH",
             status: "WAITING_APPROVAL",
             sla_deadline: nextWeek.toISOString(),
-            assignee_id: user1.id,
+            assignee_id: targetUser.id,
             tenant_id: tenantId
         },
         {
@@ -164,7 +170,7 @@ async function resetDemoData() {
             priority: "MEDIUM",
             status: "TODO",
             sla_deadline: threeDaysFromNow.toISOString(),
-            assignee_id: user1.id,
+            assignee_id: targetUser.id,
             tenant_id: tenantId
         },
         {
@@ -173,7 +179,7 @@ async function resetDemoData() {
             priority: "LOW",
             status: "DONE",
             sla_deadline: yesterday.toISOString(),
-            assignee_id: user1.id,
+            assignee_id: targetUser.id,
             tenant_id: tenantId
         }
     ];

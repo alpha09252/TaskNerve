@@ -28,15 +28,27 @@ export async function submitTenantConfig(_prevState: TenantSetupState | undefine
     }
 
     // 2. Extract Data
-    const region = formData.get('region') as string
-    const timezone = formData.get('timezone') as string
-    const startTime = formData.get('startTime') as string
-    const endTime = formData.get('endTime') as string
-    const slaPolicy = formData.get('slaPolicy') as string
+    const region = formData.get('region')
+    const timezone = formData.get('timezone')
+    const startTime = formData.get('startTime')
+    const endTime = formData.get('endTime')
+    const slaPolicy = formData.get('slaPolicy')
 
-    // 3. Validate
-    if (!region || !timezone || !startTime || !endTime || !slaPolicy) {
-        return { success: false, message: 'All fields are required.' }
+    // Validate and convert to strings
+    if (region === null || typeof region !== 'string' || region.trim() === '') {
+        return { success: false, message: 'Region is required and must be a valid string.' }
+    }
+    if (timezone === null || typeof timezone !== 'string' || timezone.trim() === '') {
+        return { success: false, message: 'Timezone is required and must be a valid string.' }
+    }
+    if (startTime === null || typeof startTime !== 'string' || startTime.trim() === '') {
+        return { success: false, message: 'Start time is required and must be a valid string.' }
+    }
+    if (endTime === null || typeof endTime !== 'string' || endTime.trim() === '') {
+        return { success: false, message: 'End time is required and must be a valid string.' }
+    }
+    if (slaPolicy === null || typeof slaPolicy !== 'string' || slaPolicy.trim() === '') {
+        return { success: false, message: 'SLA policy is required and must be a valid string.' }
     }
 
     // 4. Persist (Use Service Role to ensure Admin/TenantAdmin can write regardless of restrictive RLS)
