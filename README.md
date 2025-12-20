@@ -4,6 +4,8 @@ TaskNerve is an intelligent orchestration platform designed for **Global Capabil
 
 It solves the **"Governance Paradox"**: providing leadership with deep oversight without imposing micromanagement on execution teams.
 
+**[Live Deployment](https://task-nerve.vercel.app)**
+
 ---
 
 ## 🚀 Key Features
