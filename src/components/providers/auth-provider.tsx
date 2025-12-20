@@ -42,16 +42,22 @@ export function AuthProvider({
 
     useEffect(() => {
         async function fetchProfile(userId: string) {
+            console.log('Fetching profile for userId:', userId)
             const { data, error } = await supabase
                 .from('user_profiles')
                 .select('*')
                 .eq('id', userId)
                 .single()
 
+            console.log('Profile fetch result:', { data: data ? 'found' : null, error })
+
             if (data) {
                 setProfile(data)
-            } else {
-                console.error('Error fetching profile:', error)
+            } else if (error) {
+                // Ignore "Row not found" error (PGRST116) as it's expected for new/unseeded users
+                if (error.code !== 'PGRST116') {
+                    console.error('Error fetching profile:', error.message)
+                }
             }
             setLoading(false)
         }

@@ -41,10 +41,16 @@ export async function submitApproval(taskId: string, approvalId: string, decisio
     const supabase = await createClient()
     const { data: { user } } = await supabase.auth.getUser()
 
-    // Verify user is Manager (RLS handles this but good to fail fast)
-    // Actually RLS policy allows Managers to UPDATE approvals.
+    if (!user) throw new Error('Unauthorized')
 
-    const { error } = await supabase
+    // Verify user is Manager and checks Tenant isolation
+    const { data: profile } = await supabase.from('user_profiles').select('id, role, tenant_id').eq('id', user.id).single()
+
+    if (!profile || !['MANAGER', 'ADMIN', 'TENANT_ADMIN'].includes(profile.role)) {
+        throw new Error('Unauthorized: Only Managers can approve tasks.')
+    }
+
+    const { data: updatedApproval, error } = await supabase
         .from('task_approvals')
         .update({
             status: decision,
@@ -53,15 +59,32 @@ export async function submitApproval(taskId: string, approvalId: string, decisio
             updated_at: new Date().toISOString()
         })
         .eq('id', approvalId)
+        .eq('tenant_id', profile.tenant_id) // Strict Tenant Enforcement
+        .eq('status', 'PENDING') // Optimistic locking: only touch if still pending
+        .select()
 
     if (error) throw new Error('Failed to submit approval')
 
-    // If Approved, move task to IN_PROGRESS (or DONE depending on flow, let's say IN_PROGRESS)
-    // If Rejected, move back to IN_PROGRESS or TODO for corrections.
+    // If no rows updated, it means it was already approved/rejected or deleted
+    if (!updatedApproval || updatedApproval.length === 0) {
+        throw new Error('Approval request is no longer active.')
+    }
 
-    const newTaskStatus = decision === 'APPROVED' ? 'IN_PROGRESS' : 'TODO'
+    // If Approved, move task to DONE (Complete)
+    // If Rejected, move back to TODO for corrections.
 
-    await supabase.from('tasks').update({ status: newTaskStatus }).eq('id', taskId)
+    const newTaskStatus = decision === 'APPROVED' ? 'DONE' : 'TODO'
+
+    const { error: taskUpdateError } = await supabase
+        .from('tasks')
+        .update({ status: newTaskStatus })
+        .eq('id', taskId)
+        .eq('tenant_id', profile.tenant_id) // Tenant isolation
+
+    if (taskUpdateError) {
+        console.error('Failed to update task status', { taskId, error: taskUpdateError })
+        throw new Error('Failed to update task status')
+    }
 
     revalidatePath(`/dashboard/tasks/${taskId}`)
 }

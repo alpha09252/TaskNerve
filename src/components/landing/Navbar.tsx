@@ -2,13 +2,12 @@
 
 import React, { useState, useEffect } from 'react'
 import Link from 'next/link'
-import { motion, useScroll, useTransform } from 'framer-motion'
+import { motion } from 'framer-motion'
 import { Menu, X } from 'lucide-react'
 
 export function Navbar() {
     const [isScrolled, setIsScrolled] = useState(false)
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
-    const { scrollY } = useScroll()
 
     useEffect(() => {
         const handleScroll = () => {
@@ -36,13 +35,18 @@ export function Navbar() {
 
                 {/* Desktop Menu */}
                 <div className="hidden md:flex items-center gap-8">
-                    {['Capabilities', 'Security', 'Architecture'].map((item) => (
+                    {[
+                        { label: 'The Gap', href: '#context' },
+                        { label: 'Platform', href: '#architecture' },
+                        { label: 'Capabilities', href: '#capabilities' },
+                        { label: 'Security', href: '#security' }
+                    ].map((item) => (
                         <Link
-                            key={item}
-                            href={`#${item.toLowerCase()}`}
+                            key={item.label}
+                            href={item.href}
                             className="text-slate-300 hover:text-white text-sm font-medium tracking-wide transition-colors relative group"
                         >
-                            {item}
+                            {item.label}
                             <span className="absolute -bottom-1 left-0 w-0 h-0.5 bg-blue-500 transition-all group-hover:w-full"></span>
                         </Link>
                     ))}
@@ -76,14 +80,19 @@ export function Navbar() {
                     animate={{ opacity: 1, y: 0 }}
                     className="absolute top-full left-0 right-0 bg-slate-950 border-b border-slate-800 p-6 md:hidden flex flex-col gap-4 shadow-xl"
                 >
-                    {['Capabilities', 'Security', 'Architecture'].map((item) => (
+                    {[
+                        { label: 'The Gap', href: '#context' },
+                        { label: 'Platform', href: '#architecture' },
+                        { label: 'Capabilities', href: '#capabilities' },
+                        { label: 'Security', href: '#security' }
+                    ].map((item) => (
                         <Link
-                            key={item}
-                            href={`#${item.toLowerCase()}`}
+                            key={item.label}
+                            href={item.href}
                             onClick={() => setIsMobileMenuOpen(false)}
                             className="text-slate-300 hover:text-white text-sm font-medium"
                         >
-                            {item}
+                            {item.label}
                         </Link>
                     ))}
                     <Link

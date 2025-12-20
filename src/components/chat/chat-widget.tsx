@@ -3,10 +3,10 @@
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
-import { MessageCircle, X, Send, Sparkles, BrainCircuit, Loader2 } from 'lucide-react'
+import { X, Send, Sparkles, BrainCircuit, Loader2 } from 'lucide-react'
 import { useState, useRef, useEffect } from 'react'
 
-export function ChatWidget({ context }: { context: Record<string, unknown> }) {
+export function ChatWidget({ context, role }: { context: Record<string, unknown>, role?: string }) {
     const [isOpen, setIsOpen] = useState(false)
     const [messages, setMessages] = useState<Array<{ role: string, content: string, id: string }>>([])
     const [localInput, setLocalInput] = useState('')
@@ -20,10 +20,27 @@ export function ChatWidget({ context }: { context: Record<string, unknown> }) {
         }
     }, [messages])
 
-    const suggestions = [
+    const roleBasedSuggestions: Record<string, string[]> = {
+        'LEADER': [
+            "Draft an intervention email for the SLA breach",
+            "Show governance risk heatmap",
+            "Synthesize recent signals into a 3-bullet summary"
+        ],
+        'MANAGER': [
+            "List tasks that I should re-assign",
+            "Show who is overloaded right now",
+            "Analyze workflow bottlenecks"
+        ],
+        'TEAM_MEMBER': [
+            "What is my next priority?",
+            "Do I have any overdue tasks?",
+            "Summarize my recent work"
+        ]
+    }
+
+    const suggestions = roleBasedSuggestions[role as string] || [
         "What are the top risks?",
         "Show critical SLA breaches",
-        "Which team members are overloaded?",
         "Explain the intelligence signals"
     ]
 

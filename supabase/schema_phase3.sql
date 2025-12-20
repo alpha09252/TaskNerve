@@ -10,7 +10,20 @@ CREATE TABLE public.intelligence_signals (
     created_at TIMESTAMPTZ DEFAULT now()
 );
 
--- 8. Tenant Baselines (Historical Data)
+-- 8. Tenant Configuration
+CREATE TABLE public.tenant_config (
+    tenant_id UUID PRIMARY KEY REFERENCES public.tenants(id),
+    primary_region TEXT NOT NULL,
+    timezone TEXT NOT NULL,
+    working_hours_start TIME NOT NULL,
+    working_hours_end TIME NOT NULL,
+    default_sla_policy TEXT NOT NULL CHECK (default_sla_policy IN ('Standard', 'Critical')),
+    onboarded BOOLEAN DEFAULT false,
+    created_at TIMESTAMPTZ DEFAULT now(),
+    updated_at TIMESTAMPTZ DEFAULT now()
+);
+
+-- 9. Tenant Baselines (Historical Data)
 CREATE TABLE public.tenant_baselines (
     id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
     tenant_id UUID NOT NULL REFERENCES public.tenants(id),
@@ -29,9 +42,24 @@ CREATE INDEX idx_signals_severity ON public.intelligence_signals(severity);
 
 -- Enable RLS
 ALTER TABLE public.intelligence_signals ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.tenant_config ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.tenant_baselines ENABLE ROW LEVEL SECURITY;
 
 -- RLS POLICIES
+
+-- TENANT CONFIG
+-- Split into two policies: one for tenant admins, one for global admins
+CREATE POLICY "Tenant admins manage config" ON public.tenant_config
+FOR ALL TO authenticated USING (
+    public.get_my_role() = 'TENANT_ADMIN'
+    AND
+    tenant_id = public.get_my_tenant_id()
+);
+
+CREATE POLICY "Global admins manage all config" ON public.tenant_config
+FOR ALL TO authenticated USING (
+    public.get_my_role() = 'ADMIN'
+);
 
 -- SIGNALS
 -- Admin sees all.

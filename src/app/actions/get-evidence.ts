@@ -3,69 +3,107 @@
 import { createClient as createServiceClient } from '@supabase/supabase-js'
 import { createClient as createServerClient } from '@/lib/supabase/server'
 
-// Need Service Role to bypass table RLS, but then we must strictly enforce logic.
-// Actually, using Service Role here is only safe IF we verify the caller's session and tenant/role first.
-
 export async function getEvidenceForTenant(tenantId: string) {
-    const serverSupabase = await createServerClient()
+  if (!tenantId) {
+    throw new Error('BadRequest: tenantId is required')
+  }
 
-    // 1. Validate session
-    const { data: { user }, error: userError } = await serverSupabase.auth.getUser()
-    if (userError || !user) {
-        console.error('getEvidenceForTenant unauthorized: no valid session', userError)
-        throw new Error('Unauthorized')
-    }
+  // -----------------------------
+  // 1. Validate authenticated user
+  // -----------------------------
+  const serverSupabase = await createServerClient()
+  const { data: { user }, error: userError } =
+    await serverSupabase.auth.getUser()
 
-    // 2. Fetch caller profile to check role and tenant membership
-    const { data: profile, error: profileError } = await serverSupabase
-        .from('user_profiles')
-        .select('role, tenant_id, leader_scope')
-        .eq('id', user.id)
-        .single()
+  if (userError || !user) {
+    console.error('[AUTH] No valid session', userError)
+    throw new Error('Unauthorized: No active session')
+  }
 
-    if (profileError || !profile) {
-        console.error('getEvidenceForTenant profile lookup failed', profileError)
-        throw new Error('Unauthorized')
-    }
+  // -----------------------------
+  // 2. Create Service Role client
+  // -----------------------------
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY
 
-    const { role, tenant_id: callerTenantId, leader_scope } = profile as {
-        role: string
-        tenant_id: string | null
-        leader_scope?: 'TENANT' | 'PLATFORM'
-    }
+  if (!supabaseUrl || !serviceRoleKey) {
+    console.error('[CONFIG] Missing Supabase service role config')
+    throw new Error('InternalError: Server misconfiguration')
+  }
 
-    const isPlatformLeader = role === 'LEADER' && leader_scope === 'PLATFORM'
-    const isAdmin = role === 'ADMIN' || role === 'TENANT_ADMIN'
-    const isSameTenant = !!callerTenantId && callerTenantId === tenantId
+  const serviceClient = createServiceClient(
+    supabaseUrl,
+    serviceRoleKey,
+    { auth: { persistSession: false } }
+  )
 
-    if (!(isSameTenant || isAdmin || isPlatformLeader)) {
-        console.error('getEvidenceForTenant authorization failed for user', {
-            userId: user.id,
-            role,
-            leader_scope,
-            callerTenantId,
-            targetTenantId: tenantId,
-        })
-        throw new Error('Unauthorized')
-    }
+  // -----------------------------
+  // 3. Fetch user profile (FIXED)
+  // -----------------------------
+  const { data: profile, error: profileError } = await serviceClient
+    .from('user_profiles')
+    .select('role, tenant_id, leader_scope')
+    .eq('id', user.id) // ✅ FIXED COLUMN
+    .single()
 
-    // 3. Only after caller is authorized, use Service Role to call the RPC
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
-    const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY!
+  if (profileError) {
+    console.error('[PROFILE] Lookup failed', {
+      userId: user.id,
+      error: profileError,
+    })
+    throw new Error('Unauthorized: Profile lookup failed')
+  }
 
-    if (!supabaseUrl || !serviceRoleKey) {
-        console.error('Service role configuration missing for getEvidenceForTenant')
-        throw new Error('Internal configuration error')
-    }
+  if (!profile) {
+    console.error('[PROFILE] Profile missing for user', user.id)
+    throw new Error('Unauthorized: Profile not found')
+  }
 
-    const serviceClient = createServiceClient(supabaseUrl, serviceRoleKey)
+  const {
+    role,
+    tenant_id: callerTenantId,
+    leader_scope,
+  } = profile as {
+    role: string
+    tenant_id: string | null
+    leader_scope?: 'TENANT' | 'PLATFORM'
+  }
 
-    const { data, error } = await serviceClient.rpc('get_leader_task_summaries', { target_tenant_id: tenantId })
+  // -----------------------------
+  // 4. Authorization rules
+  // -----------------------------
+  const isPlatformLeader =
+    role === 'LEADER' && leader_scope === 'PLATFORM'
 
-    if (error) {
-        console.error('RPC Error (get_leader_task_summaries):', error)
-        throw new Error('Failed to fetch evidence')
-    }
+  const isTenantAdmin =
+    role === 'ADMIN' || role === 'TENANT_ADMIN'
 
-    return data
+  const isSameTenant =
+    callerTenantId !== null && callerTenantId === tenantId
+
+  if (!isSameTenant && !isTenantAdmin && !isPlatformLeader) {
+    console.error('[AUTHZ] Access denied', {
+      userId: user.id,
+      role,
+      leader_scope,
+      callerTenantId,
+      targetTenantId: tenantId,
+    })
+    throw new Error('Forbidden: Insufficient permissions')
+  }
+
+  // -----------------------------
+  // 5. Call RPC (safe now)
+  // -----------------------------
+  const { data, error } = await serviceClient.rpc(
+    'get_leader_task_summaries',
+    { target_tenant_id: tenantId }
+  )
+
+  if (error) {
+    console.error('[RPC] get_leader_task_summaries failed', error)
+    throw new Error('InternalError: Failed to fetch evidence')
+  }
+
+  return data
 }

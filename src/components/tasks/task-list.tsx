@@ -3,10 +3,10 @@
 import { Task } from '@/app/actions/tasks'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import { AlertCircle, Clock, Link as LinkIcon } from 'lucide-react'
+import { AlertCircle, Clock } from 'lucide-react'
 import Link from 'next/link'
 
-function TaskCard({ task }: { task: Task }) {
+function TaskCard({ task, userMap }: { task: Task, userMap: Record<string, string> }) {
     // Priority Border Color
     const borderClass = {
         'CRITICAL': 'border-l-red-600',
@@ -18,12 +18,33 @@ function TaskCard({ task }: { task: Task }) {
     // SLA Calculation
     const getSLAStatus = () => {
         if (!task.sla_deadline) return null
-        const daysLeft = Math.ceil((new Date(task.sla_deadline).getTime() - Date.now()) / (1000 * 60 * 60 * 24))
-        if (daysLeft < 0) return { text: `${Math.abs(daysLeft)}d Overdue`, color: 'text-red-600', icon: AlertCircle }
-        if (daysLeft <= 2) return { text: `${daysLeft}d Remaining`, color: 'text-orange-600', icon: Clock }
+
+        // SLA Paused Check
+        if (task.status === 'WAITING_APPROVAL') {
+            return { text: 'Approval pending — SLA countdown paused', color: 'text-amber-600', icon: Clock }
+        }
+
+        const now = new Date().getTime()
+        const diff = new Date(task.sla_deadline).getTime() - now
+
+        // Overdue
+        if (diff < 0) {
+            const daysOver = Math.ceil(Math.abs(diff) / (1000 * 60 * 60 * 24))
+            return { text: `${daysOver}d Overdue`, color: 'text-red-600', icon: AlertCircle }
+        }
+
+        // Future
+        const hoursLeft = Math.floor(diff / (1000 * 60 * 60))
+        if (hoursLeft < 48) {
+            return { text: `${hoursLeft}h Remaining`, color: 'text-orange-600', icon: Clock }
+        }
+
+        const daysLeft = Math.ceil(diff / (1000 * 60 * 60 * 24))
         return { text: `${daysLeft}d Left`, color: 'text-slate-500', icon: Clock }
     }
     const sla = getSLAStatus()
+
+    const assigneeName = task.assignee_id ? userMap[task.assignee_id] || 'Unknown' : 'Unassigned'
 
     return (
         <Link href={`/dashboard/tasks/${task.id}`} className="block group">
@@ -35,12 +56,12 @@ function TaskCard({ task }: { task: Task }) {
                                 {task.title}
                             </h4>
                             {task.status === 'WAITING_APPROVAL' && (
-                                <Badge variant="outline" className="text-[10px] py-0 h-5 border-amber-500 text-amber-600">Pending Approval</Badge>
+                                <Badge variant="outline" className="text-[10px] py-0 h-5 border-amber-500 text-amber-600">Awaiting Manager Approval</Badge>
                             )}
                         </div>
                         <div className="flex items-center gap-4 text-xs text-slate-500 font-medium">
                             <span>ID: {task.id.slice(0, 8)}</span>
-                            {task.assignee_id && <span>Assignee: {task.assignee_id.slice(0, 8)}</span>}
+                            <span>Assignee: {assigneeName}</span>
                         </div>
                     </div>
 
@@ -61,7 +82,7 @@ function TaskCard({ task }: { task: Task }) {
     )
 }
 
-export function TaskList({ tasks }: { tasks: Task[] }) {
+export function TaskList({ tasks, userMap }: { tasks: Task[], userMap: Record<string, string> }) {
     if (tasks.length === 0) return <div className="text-slate-500 italic text-sm">No tasks in this queue.</div>
-    return <div className="space-y-2">{tasks.map(t => <TaskCard key={t.id} task={t} />)}</div>
+    return <div className="space-y-2">{tasks.map(t => <TaskCard key={t.id} task={t} userMap={userMap} />)}</div>
 }

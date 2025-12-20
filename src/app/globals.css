@@ -128,3 +128,11 @@
     @apply bg-background text-foreground;
   }
 }
+
+@keyframes scan {
+  from { transform: translateY(-50%); }
+  to { transform: translateY(0%); }
+}
+.animate-scan {
+  animation: scan 4s linear infinite;
+}

@@ -3,6 +3,7 @@ import { Inter } from "next/font/google"; // Switch to Inter as requested in sta
 import "./globals.css";
 import { createClient } from "@/lib/supabase/server";
 import { AuthProvider } from "@/components/providers/auth-provider";
+import { Toaster } from "sonner";
 
 const inter = Inter({ subsets: ["latin"] });
 
@@ -23,9 +24,10 @@ export default async function RootLayout({
 
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className={inter.className}>
+      <body className={inter.className} suppressHydrationWarning>
         <AuthProvider user={user}>
           {children}
+          <Toaster />
         </AuthProvider>
       </body>
     </html>

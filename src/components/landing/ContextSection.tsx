@@ -2,19 +2,25 @@
 
 import React from 'react'
 import { Section } from './Section'
-import { Activity, Clock, EyeOff, Layers, ShieldAlert, Users } from 'lucide-react'
+import { Clock, EyeOff, Layers, ShieldAlert } from 'lucide-react'
 
 export function ContextSection() {
     return (
         <Section id="context" className="bg-slate-950">
             <div className="grid md:grid-cols-2 gap-16 items-start">
                 <div>
-                    <div className="text-blue-500 font-bold tracking-widest uppercase text-xs mb-4">The Context</div>
+                    <div className="text-blue-500 font-bold tracking-widest uppercase text-xs mb-4">The Challenge</div>
                     <h2 className="text-3xl md:text-5xl font-bold text-white mb-6 leading-tight">
-                        The Execution Challenge <br /> at Scale
+                        Leadership Lacks Visibility. <br />
+                        Managers Lack Autonomy.
                     </h2>
                     <p className="text-slate-400 text-lg leading-relaxed mb-8">
-                        India's Global Capability Center ecosystem represents one of the largest concentrations of knowledge work globally. Yet coordination remains the critical bottleneck.
+                        In large GCCs, Leaders need strategic oversight but get drowned in operational noise. Managers need autonomy but get stuck seeking approvals.
+                        <br /><br />
+                        Trying to solve this with standard task tools leads to <strong>Data Leaks</strong> and <strong>Micromanagement</strong>.
+                    </p>
+                    <p className="p-4 bg-blue-950/30 border border-blue-900/50 rounded text-blue-200 text-sm font-medium leading-relaxed mb-8">
+                        “TaskNerve bridges this gap with a <span className="text-white">Dual-Scope Architecture</span>, enforcing strict data isolation while surfacing aggregated risk signals to leadership.”
                     </p>
 
                     <div className="grid grid-cols-3 gap-6 border-t border-slate-800 pt-8">
@@ -34,6 +40,7 @@ export function ContextSection() {
                             <div className="text-slate-600 text-[10px] mt-1">To coordination overhead</div>
                         </div>
                     </div>
+                    <p className="text-[10px] text-slate-600 mt-4 italic">Indicative industry estimates based on publicly available GCC and operations research data.</p>
                 </div>
 
                 <div className="grid sm:grid-cols-2 gap-4">

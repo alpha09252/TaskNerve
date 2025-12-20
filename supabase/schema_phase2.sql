@@ -62,12 +62,39 @@ CREATE POLICY "Admin sees all tasks" ON public.tasks
 FOR SELECT TO authenticated
 USING (public.get_my_role() = 'ADMIN');
 
-CREATE POLICY "Manager and Member see tenant tasks" ON public.tasks
-FOR ALL TO authenticated
+-- STRICT MANAGER/ADMIN POLICY (See ALL in Tenant)
+-- STRICT MANAGER/TENANT_ADMIN POLICY (See ALL in Tenant)
+CREATE POLICY "Manager and Tenant Admin see tenant tasks" ON public.tasks
+FOR SELECT TO authenticated
 USING (
-    public.get_my_role() IN ('TEAM_MEMBER', 'MANAGER')
+    public.get_my_role() IN ('MANAGER', 'TENANT_ADMIN')
     AND
     tenant_id = public.get_my_tenant_id()
+);
+
+-- STRICT MEMBER POLICY (See OWN tasks only)
+CREATE POLICY "Team Members see own tasks only" ON public.tasks
+FOR SELECT TO authenticated
+USING (
+    public.get_my_role() = 'TEAM_MEMBER'
+    AND
+    tenant_id = public.get_my_tenant_id()
+    AND
+    assignee_id = auth.uid()
+);
+
+-- UPDATE POLICY
+CREATE POLICY "Members update own tasks, Managers update all" ON public.tasks
+FOR UPDATE TO authenticated
+USING (
+    (public.get_my_role() IN ('MANAGER', 'ADMIN', 'TENANT_ADMIN') AND tenant_id = public.get_my_tenant_id())
+    OR
+    (public.get_my_role() = 'TEAM_MEMBER' AND assignee_id = auth.uid())
+)
+WITH CHECK (
+    (public.get_my_role() IN ('MANAGER', 'ADMIN', 'TENANT_ADMIN') AND tenant_id = public.get_my_tenant_id())
+    OR
+    (public.get_my_role() = 'TEAM_MEMBER' AND assignee_id = auth.uid())
 );
 
 -- TASK DEPENDENCIES

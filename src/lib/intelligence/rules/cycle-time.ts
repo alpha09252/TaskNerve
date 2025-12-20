@@ -9,13 +9,6 @@ export class CycleTimeRule implements Rule {
     async evaluate(tenantId: string, injectedClient?: SupabaseClient): Promise<SignalGenerated[]> {
         const supabase = injectedClient || await createClient()
 
-        // Find tasks currently IN_PROGRESS
-        // We use `updated_at` as a proxy for "last moved", OR we assume they moved to In Progress when created?
-        // Ideally we track state transitions. For now, let's use `created_at` if status is in progress?
-        // Or better: `updated_at`. If it's been IN PROGRESS and NOT updated for 3 days, it's "stalled".
-        // If it IS updated but still in progress for 7 days, it's "Long Running".
-        // Let's go with "Stalled" logic: In Progress and not updated for 3 days.
-
         const thresholdDate = new Date()
         thresholdDate.setDate(thresholdDate.getDate() - 3)
 
@@ -26,23 +19,39 @@ export class CycleTimeRule implements Rule {
             .eq('status', 'IN_PROGRESS')
             .lt('updated_at', thresholdDate.toISOString())
 
-        if (error) {
-            console.error('Error fetching cycle time data:', error)
-            return []
-        }
+        if (error || !stalledTasks || stalledTasks.length === 0) return []
 
         const signals: SignalGenerated[] = []
 
-        if (stalledTasks && stalledTasks.length > 0) {
+        // A. OPERATIONAL
+        signals.push({
+            signal_type: 'ANOMALY',
+            severity: 'LOW',
+            title: 'Stalled Tasks Detected',
+            description: `${stalledTasks.length} tasks have been In Progress but inactive for > 3 days.`,
+            metadata: {
+                count: stalledTasks.length,
+                task_ids: stalledTasks.map(t => t.id)
+            },
+            suggested_action: 'Verify task status with assignee.',
+            action_type: 'INVESTIGATE',
+            layer: 'OPERATIONAL'
+        })
+
+        // B. GOVERNANCE
+        // No specific governance signal for cycle time unless huge
+        if (stalledTasks.length > 10) {
             signals.push({
                 signal_type: 'ANOMALY',
-                severity: 'LOW',
-                title: 'Stalled Tasks Detected',
-                description: `${stalledTasks.length} tasks have been In Progress but inactive for > 3 days.`,
+                severity: 'MEDIUM',
+                title: 'Process Stagnation Detected',
+                description: `Significant portion of WIP is stalled. Velocity is impacted.`,
                 metadata: {
-                    count: stalledTasks.length,
-                    task_ids: stalledTasks.map(t => t.id)
-                }
+                    count: stalledTasks.length
+                },
+                suggested_action: 'Conduct root cause analysis on blocking factors.',
+                action_type: 'REVIEW',
+                layer: 'GOVERNANCE'
             })
         }
 

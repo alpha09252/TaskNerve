@@ -1,6 +1,5 @@
 import { Rule, SignalGenerated } from './interface'
 import { createClient } from '@/lib/supabase/server'
-
 import { SupabaseClient } from '@supabase/supabase-js'
 
 export class BottleneckRule implements Rule {
@@ -13,10 +12,6 @@ export class BottleneckRule implements Rule {
         // Threshold: 24 hours ago
         const threshold = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()
 
-        // Query tasks waiting for approval and NOT updated recently? 
-        // Or just updated_at < threshold?
-        // Let's rely on `tasks` table `updated_at` (assuming it updates when status changes)
-
         const { data: stuckTasks, error } = await supabase
             .from('tasks')
             .select('id, title, updated_at')
@@ -24,24 +19,41 @@ export class BottleneckRule implements Rule {
             .eq('status', 'WAITING_APPROVAL')
             .lt('updated_at', threshold)
 
-        if (error) {
-            console.error('Error fetching stuck tasks:', error)
-            return []
-        }
+        if (error || !stuckTasks || stuckTasks.length === 0) return []
 
-        if (stuckTasks && stuckTasks.length > 0) {
-            return [{
+        const signals: SignalGenerated[] = []
+
+        // A. OPERATIONAL
+        signals.push({
+            signal_type: 'BOTTLENECK',
+            severity: 'MEDIUM',
+            title: 'Approval Process Slow',
+            description: `${stuckTasks.length} tasks have been waiting for approval for over 24 hours.`,
+            metadata: {
+                stuck_count: stuckTasks.length,
+                task_ids: stuckTasks.map(t => t.id)
+            },
+            suggested_action: 'Ping pending approvers via Slack/Email integration.',
+            action_type: 'REBALANCE',
+            layer: 'OPERATIONAL'
+        })
+
+        // B. GOVERNANCE
+        if (stuckTasks.length > 5) {
+            signals.push({
                 signal_type: 'BOTTLENECK',
-                severity: 'MEDIUM',
-                title: 'Approval Process Slow',
-                description: `${stuckTasks.length} tasks have been waiting for approval for over 24 hours.`,
+                severity: 'HIGH',
+                title: 'High-Friction Approval Gate Detected',
+                description: `Approval queues exceed standard deviation. Process efficiency is degraded.`,
                 metadata: {
-                    stuck_count: stuckTasks.length,
-                    task_ids: stuckTasks.map(t => t.id)
-                }
-            }]
+                    vol_score: stuckTasks.length
+                },
+                suggested_action: 'Audit approval chain complexity.',
+                action_type: 'INVESTIGATE',
+                layer: 'GOVERNANCE'
+            })
         }
 
-        return []
+        return signals
     }
 }

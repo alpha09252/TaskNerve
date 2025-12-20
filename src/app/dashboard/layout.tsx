@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import { SystemContextBar } from '@/components/layout/system-context-bar'
 import { LayoutDashboard, ListTodo, Activity, Server, Settings } from 'lucide-react'
+import { DashboardNav } from '@/components/dashboard/dashboard-nav'
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
     const supabase = await createClient()
@@ -24,36 +25,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
                         TaskNerve
                     </div>
                 </div>
-                <nav className="flex-1 p-3 space-y-0.5">
-                    <p className="px-3 text-[10px] font-bold uppercase tracking-widest text-slate-600 mb-3 mt-4">Platform</p>
-
-                    <Link href="/dashboard" className="flex items-center gap-3 px-3 py-2 text-sm font-medium bg-slate-800 text-white rounded-md shadow-sm border border-slate-700/50">
-                        <LayoutDashboard className="w-4 h-4 text-blue-400" />
-                        Command Center
-                    </Link>
-
-                    <Link href="/dashboard/tasks" className="flex items-center gap-3 px-3 py-2 text-sm font-medium hover:bg-slate-800/50 hover:text-white rounded-md transition-colors text-slate-400 group">
-                        <ListTodo className="w-4 h-4 group-hover:text-blue-400 transition-colors" />
-                        Execution Board
-                    </Link>
-
-                    <Link href="/dashboard/network" className="flex items-center gap-3 px-3 py-2 text-sm font-medium hover:bg-slate-800/50 hover:text-white rounded-md transition-colors text-slate-400 group">
-                        <Activity className="w-4 h-4 group-hover:text-emerald-400 transition-colors" />
-                        Network Topology
-                    </Link>
-
-                    <Link href="/dashboard/health" className="flex items-center gap-3 px-3 py-2 text-sm font-medium hover:bg-slate-800/50 hover:text-white rounded-md transition-colors text-slate-400 group">
-                        <Server className="w-4 h-4 group-hover:text-amber-400 transition-colors" />
-                        Cluster Health
-                    </Link>
-
-                    <p className="px-3 text-[10px] font-bold uppercase tracking-widest text-slate-600 mb-3 mt-6">Settings</p>
-
-                    <Link href="/dashboard/settings" className="flex items-center gap-3 px-3 py-2 text-sm font-medium hover:bg-slate-800/50 hover:text-white rounded-md transition-colors text-slate-400 group">
-                        <Settings className="w-4 h-4 group-hover:text-slate-300 transition-colors" />
-                        Configuration
-                    </Link>
-                </nav>
+                <DashboardNav role={profile?.role} />
                 <div className="p-4 border-t border-slate-800 bg-slate-950">
                     <form action={async () => {
                         'use server'

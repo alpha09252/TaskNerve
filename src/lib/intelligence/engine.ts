@@ -39,7 +39,12 @@ export async function runAnalysis(tenantId: string, injectedClient?: SupabaseCli
                 severity: s.severity,
                 title: s.title,
                 description: s.description,
-                metadata: s.metadata
+                metadata: {
+                    ...s.metadata,
+                    suggested_action: s.suggested_action,
+                    action_type: s.action_type,
+                    layer: s.layer
+                }
             }))
         )
 

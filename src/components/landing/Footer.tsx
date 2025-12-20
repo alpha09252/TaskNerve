@@ -16,7 +16,7 @@ export function Footer() {
                             <span className="text-white font-bold tracking-wider text-sm">TaskNerve</span>
                         </div>
                         <p className="text-slate-500 text-sm leading-relaxed mb-6">
-                            Designed for Governance-Grade Execution. Built to support India's digital transformation initiatives under Digital India and aligned with the National AI Strategy.
+                            Designed for Governance-Grade Execution. Built to support India&apos;s digital transformation initiatives under Digital India and aligned with the National AI Strategy.
                         </p>
                         <div className="text-slate-600 text-xs">
                             © 2025 TaskNerve. All rights reserved.
@@ -29,7 +29,6 @@ export function Footer() {
                             <li><Link href="#capabilities" className="text-slate-400 hover:text-white text-sm transition-colors">Core Capabilities</Link></li>
                             <li><Link href="#architecture" className="text-slate-400 hover:text-white text-sm transition-colors">Architecture</Link></li>
                             <li><Link href="#security" className="text-slate-400 hover:text-white text-sm transition-colors">Security & Compliance</Link></li>
-                            <li><Link href="#deployment" className="text-slate-400 hover:text-white text-sm transition-colors">Implementation</Link></li>
                         </ul>
                     </div>
 

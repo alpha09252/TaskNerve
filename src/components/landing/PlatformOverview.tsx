@@ -2,16 +2,16 @@
 
 import React from 'react'
 import { Section } from './Section'
-import { Brain, CheckCircle2, GitMerge, Lock, Search } from 'lucide-react'
+import { Brain, CheckCircle2, GitMerge, Lock } from 'lucide-react'
 
 export function PlatformOverview() {
     return (
-        <Section id="overview" className="bg-slate-900 border-y border-slate-800">
+        <Section id="architecture" className="bg-slate-900 border-y border-slate-800">
             <div className="text-center max-w-3xl mx-auto mb-16">
                 <div className="text-blue-500 font-bold tracking-widest uppercase text-xs mb-4">Platform Overview</div>
                 <h2 className="text-3xl md:text-5xl font-bold text-white mb-6">A Digital Nervous System <br /> for Execution</h2>
                 <p className="text-slate-400 text-lg leading-relaxed">
-                    TaskNerve functions as the <span className="text-blue-400 font-medium">intelligence layer</span> between operational teams and leadership. It observes task execution patterns, predicts risks before they materialize, and enables informed intervention without micromanagement.
+                    TaskNerve functions as the <span className="text-blue-400 font-medium">intelligence layer</span> between operational teams and leadership. It observes task execution patterns, identifies emerging risks before they impact delivery, and enables informed intervention without micromanagement.
                 </p>
             </div>
 
@@ -42,8 +42,8 @@ export function PlatformOverview() {
                     <div
                         key={i}
                         className={`p-8 rounded-sm border transition-all duration-300 ${item.active
-                                ? 'bg-slate-800 border-blue-500/50 shadow-[0_0_30px_rgba(59,130,246,0.1)]'
-                                : 'bg-slate-950 border-slate-800 hover:border-slate-700'
+                            ? 'bg-slate-800 border-blue-500/50 shadow-[0_0_30px_rgba(59,130,246,0.1)]'
+                            : 'bg-slate-950 border-slate-800 hover:border-slate-700'
                             }`}
                     >
                         <div className="mb-6">{item.icon}</div>

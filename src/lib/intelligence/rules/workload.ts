@@ -17,14 +17,8 @@ export class WorkloadRule implements Rule {
             .neq('status', 'DONE')
             .not('assignee_id', 'is', null)
 
-        if (error) {
-            console.error('Error fetching workload:', error)
-            return []
-        }
+        if (error || !tasks) return []
 
-        if (!tasks) return []
-
-        // Aggregation
         const counts: Record<string, number> = {}
         for (const t of tasks) {
             const assignee = t.assignee_id as string
@@ -33,13 +27,12 @@ export class WorkloadRule implements Rule {
 
         const signals: SignalGenerated[] = []
         const WORKLOAD_THRESHOLD = 5
+        let overloadedUserCount = 0
 
         for (const [assigneeId, count] of Object.entries(counts)) {
             if (count > WORKLOAD_THRESHOLD) {
-                // Fetch user email for better description? 
-                // For speed, strict RLS might block accessing `auth.users` directly if not Admin.
-                // But `user_profiles` is accessible.
-
+                overloadedUserCount++
+                // A. OPERATIONAL
                 signals.push({
                     signal_type: 'RISK',
                     severity: 'MEDIUM',
@@ -48,9 +41,28 @@ export class WorkloadRule implements Rule {
                     metadata: {
                         assignee_id: assigneeId,
                         task_count: count
-                    }
+                    },
+                    suggested_action: 'Reassign low-priority tasks to backlog.',
+                    action_type: 'REBALANCE',
+                    layer: 'OPERATIONAL'
                 })
             }
+        }
+
+        // B. GOVERNANCE (Burnout Risk)
+        if (overloadedUserCount >= 2) {
+            signals.push({
+                signal_type: 'RISK',
+                severity: 'HIGH',
+                title: 'Workforce Burnout Risk Pattern',
+                description: `${overloadedUserCount} resources are operating above capacity limits.`,
+                metadata: {
+                    overloaded_count: overloadedUserCount
+                },
+                suggested_action: 'Assess capacity planning for upcoming sprint.',
+                action_type: 'REVIEW',
+                layer: 'GOVERNANCE'
+            })
         }
 
         return signals

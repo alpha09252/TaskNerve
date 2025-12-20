@@ -25,8 +25,8 @@ export async function getTasks() {
         .order('created_at', { ascending: false })
 
     if (error) {
-        console.error('Error fetching tasks:', error)
-        throw new Error('Failed to fetch tasks')
+        console.error('getTasks: Failed to fetch tasks')
+        return []
     }
 
     return tasks as Task[]
@@ -50,6 +50,7 @@ export async function createTask(formData: FormData) {
     const description = formData.get('description') as string
     const priority = formData.get('priority') as string
     const sla_deadline = formData.get('sla_deadline') as string
+    const assignee_id = formData.get('assignee_id') as string
 
     const { error } = await supabase.from('tasks').insert({
         title,
@@ -58,11 +59,13 @@ export async function createTask(formData: FormData) {
         status: 'TODO',
         tenant_id: profile.tenant_id,
         reporter_id: user.id,
+        assignee_id: assignee_id || null,
         sla_deadline: sla_deadline || null
     })
 
     if (error) {
-        console.error('Error creating task:', error)
+        console.error('createTask: Failed to create task')
+        if (error.code) console.error('createTask error code:', error.code)
         // In a real app, return form errors
         throw new Error('Failed to create task')
     }
@@ -106,7 +109,8 @@ export async function updateTaskStatus(taskId: string, newStatus: Task['status']
         .eq('id', taskId)
 
     if (error) {
-        console.error('Error updating task:', error)
+        console.error('updateTaskStatus: Failed to update task')
+        if (error.code) console.error('updateTaskStatus error code:', error.code)
         throw new Error('Failed to update task')
     }
 
@@ -127,9 +131,80 @@ export async function getTask(taskId: string) {
         .single()
 
     if (error) {
-        console.error('Error fetching task:', error)
+        console.error('getTask: Failed to fetch task')
         return null
     }
 
     return task
+}
+
+export async function addTaskNote(taskId: string, note: string) {
+    const supabase = await createClient()
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) throw new Error('Unauthorized')
+
+    const maxRetries = 3
+    let retryCount = 0
+
+    while (retryCount < maxRetries) {
+        try {
+            // Get current task description and updated_at for optimistic locking
+            const { data: task, error: taskError } = await supabase
+                .from('tasks')
+                .select('description, updated_at')
+                .eq('id', taskId)
+                .single()
+            
+            if (taskError) throw new Error(`Failed to fetch task: ${taskError.message || taskError}`)
+            if (!task) throw new Error('Task not found')
+
+            const timestamp = new Date().toISOString()
+            const email = user.email || 'User'
+            const newEntry = `\n\n--- Note by ${email} at ${timestamp} ---\n${note}`
+
+            // Append
+            const newDescription = (task.description || '') + newEntry
+            const newUpdatedAt = new Date().toISOString()
+
+            // Attempt atomic update with optimistic locking using updated_at
+            const { error: updateError, data: updatedRows } = await supabase
+                .from('tasks')
+                .update({ 
+                    description: newDescription,
+                    updated_at: newUpdatedAt
+                })
+                .eq('id', taskId)
+                .eq('updated_at', task.updated_at) // Only update if not modified
+                .select()
+
+            if (updateError) {
+                if (retryCount === maxRetries - 1) {
+                    throw new Error('Failed to add note after multiple attempts')
+                }
+                retryCount++
+                continue // Retry on conflict
+            }
+
+            // If no rows were updated, it means the task was modified by another process
+            if (!updatedRows || updatedRows.length === 0) {
+                if (retryCount === maxRetries - 1) {
+                    throw new Error('Task was modified by another process')
+                }
+                retryCount++
+                continue // Retry
+            }
+
+            // Success
+            revalidatePath(`/dashboard/tasks/${taskId}`)
+            return
+
+        } catch (error) {
+            if (retryCount === maxRetries - 1) {
+                throw error
+            }
+            retryCount++
+            // Wait before retry (exponential backoff)
+            await new Promise(resolve => setTimeout(resolve, Math.pow(2, retryCount) * 100))
+        }
+    }
 }

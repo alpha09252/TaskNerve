@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState } from 'react'
+import React, { useState, useActionState } from 'react'
 import { Section } from './Section'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -8,34 +8,16 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea'
 import { CheckCircle2, Loader2, ArrowRight } from 'lucide-react'
 import { motion } from 'framer-motion'
+import { submitLead } from '@/app/actions/submit-lead'
+
+const initialState = {
+    success: false,
+    message: '',
+}
 
 export function GetStartedSection() {
-    const [isSubmitting, setIsSubmitting] = useState(false)
-    const [isSuccess, setIsSuccess] = useState(false)
-    const [errors, setErrors] = useState<Record<string, boolean>>({})
-
-    const handleSubmit = async (e: React.FormEvent) => {
-        e.preventDefault()
-        const form = e.target as HTMLFormElement
-        const formData = new FormData(form)
-
-        // Basic Validation
-        const newErrors: Record<string, boolean> = {}
-        if (!formData.get('name')) newErrors.name = true
-        if (!formData.get('email')) newErrors.email = true
-        if (!formData.get('org')) newErrors.org = true
-
-        if (Object.keys(newErrors).length > 0) {
-            setErrors(newErrors)
-            return
-        }
-
-        setIsSubmitting(true)
-        // Simulate API call
-        await new Promise(resolve => setTimeout(resolve, 1500))
-        setIsSubmitting(false)
-        setIsSuccess(true)
-    }
+    const [state, formAction, isPending] = useActionState(submitLead, initialState)
+    const [role, setRole] = useState('')
 
     return (
         <Section id="get-started" className="bg-slate-950">
@@ -60,7 +42,7 @@ export function GetStartedSection() {
                 </div>
 
                 <div className="p-8 md:p-12 md:w-1/2 bg-slate-950 relative">
-                    {isSuccess ? (
+                    {state.success ? (
                         <motion.div
                             initial={{ opacity: 0, scale: 0.9 }}
                             animate={{ opacity: 1, scale: 1 }}
@@ -71,24 +53,25 @@ export function GetStartedSection() {
                             </div>
                             <div>
                                 <h3 className="text-xl font-bold text-white mb-2">Request Received</h3>
-                                <p className="text-slate-400 text-sm">Thank you for your interest. A government solutions specialist will contact you at your official email within 24 hours.</p>
+                                <p className="text-slate-400 text-sm">{state.message}</p>
                             </div>
                             <Button
                                 variant="outline"
                                 className="border-slate-700 text-slate-300 hover:text-white hover:bg-slate-800"
-                                onClick={() => setIsSuccess(false)}
+                                onClick={() => window.location.reload()}
                             >
                                 Submit Another Request
                             </Button>
                         </motion.div>
                     ) : (
-                        <form className="space-y-4" onSubmit={handleSubmit}>
+                        <form className="space-y-4" action={formAction}>
                             <div className="space-y-2">
                                 <label className="text-xs font-bold text-slate-400 uppercase">Full Name <span className="text-red-500">*</span></label>
                                 <Input
                                     name="name"
-                                    className={`bg-slate-900 border-slate-800 text-white focus:ring-blue-500 ${errors.name ? 'border-red-500/50' : ''}`}
+                                    className="bg-slate-900 border-slate-800 text-white focus:ring-blue-500"
                                     placeholder="Dr. Aditi Sharma"
+                                    required
                                 />
                             </div>
                             <div className="space-y-2">
@@ -96,8 +79,9 @@ export function GetStartedSection() {
                                 <Input
                                     name="email"
                                     type="email"
-                                    className={`bg-slate-900 border-slate-800 text-white focus:ring-blue-500 ${errors.email ? 'border-red-500/50' : ''}`}
+                                    className="bg-slate-900 border-slate-800 text-white focus:ring-blue-500"
                                     placeholder="aditi.s@gov.in"
+                                    required
                                 />
                             </div>
                             <div className="grid grid-cols-2 gap-4">
@@ -105,13 +89,14 @@ export function GetStartedSection() {
                                     <label className="text-xs font-bold text-slate-400 uppercase">Organization <span className="text-red-500">*</span></label>
                                     <Input
                                         name="org"
-                                        className={`bg-slate-900 border-slate-800 text-white focus:ring-blue-500 ${errors.org ? 'border-red-500/50' : ''}`}
+                                        className="bg-slate-900 border-slate-800 text-white focus:ring-blue-500"
                                         placeholder="Ministry of..."
+                                        required
                                     />
                                 </div>
                                 <div className="space-y-2">
                                     <label className="text-xs font-bold text-slate-400 uppercase">Role</label>
-                                    <Select name="role">
+                                    <Select name="role" onValueChange={setRole}>
                                         <SelectTrigger className="bg-slate-900 border-slate-800 text-white">
                                             <SelectValue placeholder="Select" />
                                         </SelectTrigger>
@@ -122,6 +107,7 @@ export function GetStartedSection() {
                                             <SelectItem value="other">Other</SelectItem>
                                         </SelectContent>
                                     </Select>
+                                    <input type="hidden" name="role" value={role} />
                                 </div>
                             </div>
                             <div className="space-y-2">
@@ -133,12 +119,16 @@ export function GetStartedSection() {
                                 />
                             </div>
 
+                            {state.success === false && state.message && (
+                                <p className="text-red-500 text-sm">{state.message}</p>
+                            )}
+
                             <Button
                                 type="submit"
-                                disabled={isSubmitting}
+                                disabled={isPending}
                                 className="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold h-12 uppercase tracking-wide mt-4 disabled:opacity-70 disabled:cursor-not-allowed"
                             >
-                                {isSubmitting ? (
+                                {isPending ? (
                                     <span className="flex items-center gap-2">
                                         <Loader2 className="w-4 h-4 animate-spin" /> Processing Request...
                                     </span>
@@ -155,3 +145,4 @@ export function GetStartedSection() {
         </Section>
     )
 }
+

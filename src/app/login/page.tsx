@@ -23,17 +23,29 @@ export default function LoginPage() {
         setLoading(true)
         setError(null)
 
-        const { error } = await supabase.auth.signInWithPassword({
-            email,
-            password,
-        })
+        console.log('Login attempt:', { email, supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL })
 
-        if (error) {
-            setError(error.message)
+        try {
+            const { data, error } = await supabase.auth.signInWithPassword({
+                email,
+                password,
+            })
+
+            console.log('Supabase auth response:', { data: data ? 'success' : null, error })
+
+            if (error) {
+                console.error('Auth error details:', error)
+                setError(error.message)
+                setLoading(false)
+            } else {
+                console.log('Login successful, redirecting to dashboard')
+                router.refresh()
+                router.push('/dashboard')
+            }
+        } catch (err) {
+            console.error('Login error:', err)
+            setError('Connection failed. Please check your .env.local configuration and network.')
             setLoading(false)
-        } else {
-            router.refresh()
-            router.push('/dashboard')
         }
     }
 

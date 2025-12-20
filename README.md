@@ -1,36 +1,90 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# TaskNerve: Governance-First Task Orchestration for GCCs 🧠
 
-## Getting Started
+TaskNerve is an intelligent orchestration platform designed for **Global Capability Centers (GCCs)** and large-scale public sector operations. Unlike standard task managers, TaskNerve prioritizes **governance**, **multi-tenant isolation**, and **predictive intelligence**.
 
-First, run the development server:
+It solves the **"Governance Paradox"**: providing leadership with deep oversight without imposing micromanagement on execution teams.
 
+---
+
+## 🚀 Key Features
+
+### 1. Multi-Tenant Architecture
+*   **Strict Isolation:** Data is logically separated by `tenant_id` and enforced via Row Level Security (RLS).
+*   **Governance Context:** Each tenant defines its own working hours, regions, and SLA policies (`/admin/tenant-setup`).
+
+### 2. Role-Based Experience
+*   **Managers:** Operational Command Center with real-time metrics, bottleneck analysis, and diagnostics.
+*   **Team Members:** Focused "My Tasks" view to execute work without distraction.
+*   **Leaders:** "Blind" dashboard that shows **Signals** (risks) rather than raw tasks, preventing micromanagement.
+
+### 3. Intelligence Engine
+*   **Predictive Analysis:** Background engine scans for SLA breaches, workload imbalances, and process anomalies.
+*   **Governance Signals:** Generates high-level alerts (e.g., "Systemic Risk in Cloud Team") for leaders.
+*   **Chat Interface:** Context-aware AI assistant that answers questions based on user role and visibility scope.
+
+### 4. Enterprise Grade
+*   **Audit Logging:** Critical actions are logged.
+*   **Sanitized Evidence:** Leaders can verify risks via "Sanitized Views" that hide sensitive operational details.
+
+---
+
+## 🛠 Tech Stack
+
+*   **Framework:** Next.js 14 (App Router, Server Actions)
+*   **Language:** TypeScript
+*   **Database:** Supabase (PostgreSQL)
+*   **Styling:** Tailwind CSS + Shadcn UI + Framer Motion
+*   **AI/LLM:** Vercel AI SDK + Google Gemini
+*   **Authentication:** Supabase Auth
+
+---
+
+## 🚦 Getting Started
+
+### 1. Prerequisites
+*   Node.js 18+
+*   Supabase Project
+
+### 2. Environment Setup
+Create a `.env.local` file:
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+NEXT_PUBLIC_SUPABASE_URL=your_url
+NEXT_PUBLIC_SUPABASE_ANON_KEY=your_key
+SUPABASE_SERVICE_ROLE_KEY=your_service_key
+CRON_SECRET=your_secret
+GOOGLE_GENERATIVE_AI_API_KEY=your_gemini_key
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### 3. Installation
+```bash
+npm install
+```
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### 4. Database Setup
+Run the SQL migrations found in `supabase/` to set up tables and RLS policies.
+*   `schema.sql` (Base)
+*   `migration_tenant_setup.sql` (Governance)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### 5. Running Locally
+```bash
+npm run dev
+```
+Visit `http://localhost:3000`.
 
-## Learn More
+---
 
-To learn more about Next.js, take a look at the following resources:
+## 📚 Documentation
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+*   **[Application Flow](./APPLICATION_FLOW.md):** Detailed walkthrough of user journeys and logic.
+*   **[Architecture](./docs/ARCHITECTURE_GOVERNANCE.md):** Deep dive into the governance model.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+---
 
-## Deploy on Vercel
+## 🧪 Testing
+Run the seed script to populate test data:
+```bash
+npx tsx scripts/seed.ts
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+---
+*Built for the Smart India Hackathon / Enterprise Innovation Challenge.*
